@@ -36,11 +36,11 @@ This is a development candidate. Cross-compiling Linux binaries is not evidence 
 - [x] Docker target gating: network `DOCKER_HOST` and real network Docker contexts give WARN before any daemon query; containers are not inspected unless `Docker daemon` passes. Utilization status matches the displayed value. Verified on Linux; see VALIDATION.md.
 - [ ] Optional: confirm the stalled-mount UNKNOWN against a real unresponsive NFS mount.
 - [ ] Visually check the print/PDF layout of a real report.
-- [ ] Observe `govulncheck` and the Go 1.22 job passing in hosted CI.
+- [x] Hosted CI green on GitHub Actions (run 50848412348, commit 2343a9d): Linux and Windows tests on stable Go, the Go 1.22 job, Linux race tests, fuzz smoke, host smoke check, `govulncheck` and Linux cross-builds. The first hosted runs exposed two Windows-only CI issues, both fixed: CRLF checkouts (fixed with `.gitattributes`) and PowerShell splitting `-coverprofile=coverage.out` (test steps now run in bash).
 - [x] License chosen: MIT (`LICENSE`). Client-specific configurations and reports are governed by each client agreement.
 - [x] Release workflow (`.github/workflows/release.yml`): a `v*` tag re-runs vet and race tests, builds version-stamped static Linux binaries with `make build`, and publishes them with SHA256SUMS via the runner's `gh` CLI.
-- [ ] Initialize/review Git history, check the exact staged source for private data and review action references/permissions.
-- [ ] With explicit publication instruction, create/push the repository and observe hosted CI passing on the committed revision.
+- [x] Git history initialized; the committed source (57 files) was checked for private paths, office hostnames, IPs, VPN names, passwords and tokens before the first push. Workflows use only `actions/checkout`, `actions/setup-go` and `actions/upload-artifact`, with `contents: read` (CI) and `contents: write` only for the tag-triggered release.
+- [x] Repository published at github.com/Aaditya-dubey1/infradoctor on the owner's instruction; hosted CI passing on the pushed revision.
 - [ ] Record the final tested revision, limitations and environment in release notes.
 - [ ] With explicit instruction, tag/publish v0.1.0 and update portfolio claims to the verified state.
 
