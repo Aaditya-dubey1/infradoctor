@@ -1,0 +1,11 @@
+/infradoctor
+/infradoctor.exe
+/report.html
+/report.json
+*.test
+coverage.out
+/bin/
+/dist/
+/reports/
+/coverage*.out
+/.review/

@@ -1,0 +1,86 @@
+name: Go CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        go: [stable]
+        include:
+          # go.mod declares 1.22 as the minimum; prove it on Linux.
+          - os: ubuntu-latest
+            go: '1.22.x'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Check formatting and module files
+        shell: bash
+        run: |
+          test -z "$(gofmt -l cmd internal)"
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
+      - run: go vet ./...
+      - run: go test -coverprofile=coverage.out ./...
+      - name: Linux race tests
+        if: runner.os == 'Linux'
+        run: go test -race ./...
+      - name: Build and verify executable and synthetic artifacts
+        shell: bash
+        run: |
+          mkdir -p bin
+          binary=bin/infradoctor
+          if [ "$RUNNER_OS" = "Windows" ]; then binary=bin/infradoctor.exe; fi
+          go build -trimpath -o "$binary" ./cmd/infradoctor
+          "$binary" --version
+          "$binary" --config config.example.json --check-config
+          "$binary" --demo --html-out bin/demo-report.html --json-out bin/demo-report.json
+      - name: Linux host smoke check
+        if: runner.os == 'Linux'
+        shell: bash
+        run: ./bin/infradoctor --redact --run-timeout 30s --format text
+      - name: Fuzz smoke (seed corpus runs in go test; short exploration here)
+        if: runner.os == 'Linux' && matrix.go == 'stable'
+        run: |
+          go test -run '^$' -fuzz '^FuzzParseConfig$' -fuzztime 20s ./internal/doctor
+          go test -run '^$' -fuzz '^FuzzHostParsers$' -fuzztime 20s ./internal/doctor
+          go test -run '^$' -fuzz '^FuzzStorageArithmetic$' -fuzztime 10s ./internal/doctor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-demo-${{ runner.os }}-go${{ matrix.go }}
+          path: bin/demo-report.*
+          retention-days: 7
+          if-no-files-found: error
+  vulnerabilities:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: govulncheck (standard library and code reachability)
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+  linux-builds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Cross-compile Linux binaries, as the release workflow does (not published)
+        run: |
+          make build VERSION=ci
+          cat dist/SHA256SUMS

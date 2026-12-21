@@ -1,0 +1,15 @@
+{
+  "timeout_seconds": 5,
+  "workers": 4,
+  "warn_percent": 80,
+  "fail_percent": 95,
+  "cert_warn_days": 21,
+  "mounts": ["/", "/var/log"],
+  "tcp": [{"name": "HTTPS listener", "target": "127.0.0.1:443"}],
+  "http": [
+    {"name": "Local readiness", "target": "http://127.0.0.1:8080/healthz"},
+    {"name": "Public site", "target": "https://www.example.com/healthz"}
+  ],
+  "services": ["nginx.service"],
+  "containers": []
+}

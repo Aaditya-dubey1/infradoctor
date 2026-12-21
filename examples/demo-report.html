@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJJbmZyYURvY3RvciI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzE0MzM1ZiIvPgogIDxyZWN0IHg9IjYiIHk9IjUuNSIgd2lkdGg9IjIwIiBoZWlnaHQ9IjYiIHJ4PSIyIiBmaWxsPSIjOWNjMGZmIi8+CiAgPHJlY3QgeD0iNiIgeT0iMjAuNSIgd2lkdGg9IjIwIiBoZWlnaHQ9IjYiIHJ4PSIyIiBmaWxsPSIjOWNjMGZmIi8+CiAgPGNpcmNsZSBjeD0iMjIiIGN5PSI4LjUiIHI9IjEuNyIgZmlsbD0iIzBhYWMyMyIgc3Ryb2tlPSIjMTQzMzVmIiBzdHJva2Utd2lkdGg9Ii44Ii8+CiAgPHBhdGggZD0iTTMgMTZoN2wyLTMuNSAzIDcgMi41LTUgMS41IDEuNWgxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=">
+<title>InfraDoctor report · demo-node-01</title>
+<style>
+:root{--page:#f4f5f7;--surface:#fff;--ink:#191919;--ink-2:#5f6368;--line:rgba(11,11,11,.11);--grid:#e7e7e7;--head:#f8f9fa;--brand:#2563c9;--good:#0aac23;--warning:#fbb315;--critical:#dc3c3d;--unknown:#737373;--notice:#fff6e0;--notice-line:#e8c66a;--shadow:0 1px 2px rgba(16,24,40,.05)}
+@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink-2:#a3a3a3;--line:rgba(255,255,255,.11);--grid:#303030;--head:#202020;--brand:#7aa7ff;--unknown:#8f8f8f;--notice:#2a2212;--notice-line:#6b5420;--shadow:none}}
+[data-status="PASS"]{--s:var(--good);--on:#fff}[data-status="WARN"]{--s:var(--warning);--on:#0b0b0b}[data-status="FAIL"]{--s:var(--critical);--on:#fff}[data-status="UNKNOWN"]{--s:var(--unknown);--on:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:1160px;margin:0 auto;padding:32px 24px 56px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,3.4vw,34px);line-height:1.15;letter-spacing:-.02em}
+h2{font-size:18px;letter-spacing:-.01em}
+h3{font-size:16px;overflow-wrap:anywhere}
+code,.value{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.01em}
+.mark{width:32px;height:32px;flex:none}
+.tag{font-size:13px;color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:3px 12px;background:var(--surface)}
+.ico{width:16px;height:16px;flex:none;fill:var(--s);color:var(--on)}
+.ico.lg{width:30px;height:30px}
+.hero{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:start;padding:26px 28px;border-left:5px solid var(--s)}
+.host{margin-top:8px;color:var(--ink-2);overflow-wrap:anywhere}
+.host code{color:var(--ink)}
+.summary{margin-top:14px;max-width:68ch}
+.verdict{display:flex;gap:12px;align-items:center;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--head);min-width:220px}
+.verdict strong{display:block;font-size:17px}
+.verdict span{display:block;font-size:13px;color:var(--ink-2);white-space:nowrap}
+.notice{margin-top:14px;padding:11px 16px;border:1px solid var(--notice-line);background:var(--notice);border-radius:10px;font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 0}
+.tile{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:16px 18px}
+.tile .ico{grid-row:1/3;width:24px;height:24px}
+.tile b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--ink-2)}
+.tile.zero{opacity:.62}
+.block{margin-top:28px}
+.block-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.block-head p{color:var(--ink-2);font-size:14px;margin-top:2px}
+.findings{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+.finding{padding:18px 20px;border-top:4px solid var(--s);display:flex;flex-direction:column;gap:8px}
+.finding-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cat{font-size:12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em}
+.obs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.obs .value{font-size:20px;font-weight:600}
+.obs .meter{flex:1;min-width:120px;margin:0}
+.detail,.threshold{font-size:14px;color:var(--ink-2)}
+.next{font-size:14px;padding-top:10px;margin-top:auto;border-top:1px solid var(--line)}
+.next span{display:block;font-size:12px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.empty{padding:18px 20px;color:var(--ink-2)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;padding:3px 9px 3px 5px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+.meter{position:relative;display:block;height:8px;border-radius:4px;background:var(--grid);background:color-mix(in srgb,var(--s) 22%,var(--surface));margin:7px 0 3px;max-width:200px}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--s)}
+.tick{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--ink-2);opacity:.75}
+.filters{display:none;gap:6px;flex-wrap:wrap;border:0;margin:0;padding:0}
+@supports selector(:has(a)){.filters{display:flex}}
+.filters input{position:absolute;opacity:0;width:1px;height:1px}
+.filters label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);user-select:none}
+.filters label b{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.filters input:checked+label{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.filters input:checked+label b{color:inherit}
+.filters input:focus-visible+label{outline:2px solid var(--brand);outline-offset:2px}
+.filters input:disabled+label{opacity:.45;cursor:default}
+.results:has(#show-FAIL:checked) tbody tr:not([data-status="FAIL"]),.results:has(#show-WARN:checked) tbody tr:not([data-status="WARN"]),.results:has(#show-UNKNOWN:checked) tbody tr:not([data-status="UNKNOWN"]),.results:has(#show-PASS:checked) tbody tr:not([data-status="PASS"]){display:none}
+.table-wrap{overflow-x:auto;border-radius:14px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+thead th{background:var(--head);font-size:12px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em;padding:12px 16px;white-space:nowrap}
+tbody th,tbody td{padding:14px 16px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+tbody th{font-weight:600;min-width:150px;box-shadow:inset 3px 0 var(--s)}
+tbody th .name,tbody th .cat{display:block}
+tbody th .cat{font-weight:400;margin-top:2px}
+tbody tr:hover{background:var(--head)}
+td .value{white-space:nowrap}
+td .meter{min-width:110px}
+.dur{display:block;font-size:12px;color:var(--ink-2)}
+td .threshold{display:block;margin-top:6px;font-size:12px}
+.next-cell{min-width:200px;color:var(--ink-2)}
+footer{margin-top:28px;font-size:13px;color:var(--ink-2)}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 14px;padding:16px 20px}
+.meta dt{font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.meta dd{margin:2px 0 0;color:var(--ink);font-variant-numeric:tabular-nums}
+@media (max-width:820px){.tiles{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}.verdict{min-width:0}}
+@media (max-width:720px){main{padding:20px 14px 40px}.hero{padding:20px}.table-wrap{overflow:visible}table,tbody,tr,th,td{display:block;width:100%}thead{display:none}tbody tr{border-top:1px solid var(--line);padding:12px 16px;box-shadow:inset 3px 0 var(--s)}tbody th,tbody td{border:0;padding:5px 0;box-shadow:none;min-width:0}tbody td::before{content:attr(data-label);display:block;font-size:11px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}.next-cell{min-width:0}}
+@media print{:root{--page:#fff;--surface:#fff;--ink:#111;--ink-2:#444;--line:#ccc;--grid:#e5e5e5;--head:#f3f3f3;--notice:#fff;--shadow:none}body{font-size:12px}main{padding:0;max-width:none}.filters{display:none!important}tbody tr{display:table-row!important;break-inside:avoid}.finding,.tile,.hero{break-inside:avoid}tbody tr:hover{background:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media (forced-colors:active){.meter{border:1px solid CanvasText}.fill{forced-color-adjust:none;background:Highlight}.hero,.finding{border-color:CanvasText}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#14335f"/><rect x="13" y="14" width="38" height="11" rx="3.5" fill="none" stroke="#9cc0ff" stroke-width="3.5"/><rect x="13" y="39" width="38" height="11" rx="3.5" fill="none" stroke="#9cc0ff" stroke-width="3.5"/><path d="M8 32h13l3.5-6 5 12 4.5-9 3 3h19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44" cy="19.5" r="2.6" fill="#0aac23"/></symbol>
+<symbol id="i-PASS" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8"/><path d="M4.6 8.3l2.3 2.3 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-WARN" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8"/><path d="M8 4.3v4.5M8 11.5v.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+<symbol id="i-FAIL" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="i-UNKNOWN" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8"/><path d="M6.1 6.2a1.95 1.95 0 1 1 2.7 1.8c-.5.2-.8.6-.8 1.1v.3M8 11.6v.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+</svg>
+<main>
+<header class="top">
+<div class="brand"><svg class="mark" aria-hidden="true" focusable="false"><use href="#logo"/></svg>InfraDoctor</div>
+<div class="tag">Synthetic demo data</div>
+</header>
+
+<section class="hero card" data-status="FAIL" aria-labelledby="report-title">
+<div>
+<h1 id="report-title">Infrastructure health report</h1>
+<p class="host">Host <code>demo-node-01</code></p>
+<p class="summary">Failures detected. Review findings and unknown checks before deciding on action.</p>
+<p class="notice"><strong>Demonstration data.</strong> These results are synthetic; this is not an audit of a real system.</p>
+
+</div>
+<div class="verdict"><svg class="ico lg" aria-hidden="true" focusable="false"><use href="#i-FAIL"/></svg><div><strong>Action required</strong><span>21 Dec 2026 · 05:30 UTC</span></div></div>
+</section>
+<section class="tiles" aria-label="Results by status">
+<div class="tile card" data-status="FAIL"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-FAIL"/></svg><b>1</b><span>Failed</span></div>
+<div class="tile card" data-status="WARN"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-WARN"/></svg><b>2</b><span>Warnings</span></div>
+<div class="tile card" data-status="UNKNOWN"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-UNKNOWN"/></svg><b>1</b><span>Unknown</span></div>
+<div class="tile card" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg><b>11</b><span>Passed</span></div>
+</section>
+<section class="block" aria-labelledby="findings-title">
+<div class="block-head"><div><h2 id="findings-title">Priority findings</h2><p>Failures first, then warnings, then checks that could not be established.</p></div></div>
+<div class="findings">
+<article class="finding card" data-status="FAIL">
+<div class="finding-top"><span class="badge" data-status="FAIL"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-FAIL"/></svg>FAIL</span><span class="cat">Storage</span></div>
+<h3>/var/lib</h3>
+<div class="obs"><span class="value">97.1%</span><span class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="97.1" aria-label="97.1% used; warning at 80%, failure at 95%" title="97.1% used · WARN at 80% · FAIL at 95%"><span class="fill" style="width:97.1%"></span><span class="tick" style="left:80.0%"></span><span class="tick" style="left:95.0%"></span></span></div>
+<p class="detail">Used / (used &#43; available) capacity; reserved blocks excluded from denominator. df rounds up; this report shows one decimal.</p>
+<p class="threshold">WARN &gt;= 80%; FAIL &gt;= 95%</p>
+<p class="next"><span>Next step</span>Review df and identify growing data or logs. Agree on retention or capacity changes before deleting anything.</p>
+</article>
+<article class="finding card" data-status="WARN">
+<div class="finding-top"><span class="badge" data-status="WARN"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-WARN"/></svg>WARN</span><span class="cat">Host</span></div>
+<h3>Memory utilization</h3>
+<div class="obs"><span class="value">83.2%</span><span class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="83.2" aria-label="83.2% used; warning at 80%, failure at 95%" title="83.2% used · WARN at 80% · FAIL at 95%"><span class="fill" style="width:83.2%"></span><span class="tick" style="left:80.0%"></span><span class="tick" style="left:95.0%"></span></span></div>
+<p class="detail">Used memory based on MemAvailable, including reclaimable memory as available.</p>
+<p class="threshold">WARN &gt;= 80%; FAIL &gt;= 95%</p>
+<p class="next"><span>Next step</span>Review memory trends and workload demand before changing resource limits.</p>
+</article>
+<article class="finding card" data-status="WARN">
+<div class="finding-top"><span class="badge" data-status="WARN"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-WARN"/></svg>WARN</span><span class="cat">HTTP</span></div>
+<h3>Public website</h3>
+<div class="obs"><span class="value">200 · 41 ms</span></div>
+<p class="detail">GET response status; redirects are not followed and response bodies are not recorded. TLS certificate chain expires in 9 days (2026-12-30).</p>
+<p class="threshold">2xx PASS; 3xx WARN; other statuses FAIL; certificate expiring within 14 days WARN</p>
+<p class="next"><span>Next step</span>Renew the TLS certificate before it expires and confirm automated renewal; do not disable certificate verification.</p>
+</article>
+<article class="finding card" data-status="UNKNOWN">
+<div class="finding-top"><span class="badge" data-status="UNKNOWN"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-UNKNOWN"/></svg>UNKNOWN</span><span class="cat">Container</span></div>
+<h3>worker</h3>
+
+<p class="detail">Docker inspect failed; check runtime, container name and existing access.</p>
+
+<p class="next"><span>Next step</span>Ask the operator to verify the container and existing Docker access. Do not grant privileges solely for this report.</p>
+</article>
+</div>
+</section>
+<section class="block results" aria-labelledby="results-title">
+<div class="block-head"><div><h2 id="results-title">All checks</h2><p>15 checks in configuration order.</p></div>
+<fieldset class="filters"><legend class="sr">Show checks by status</legend>
+<input type="radio" name="show" id="show-all" checked><label for="show-all">All <b>15</b></label>
+<input type="radio" name="show" id="show-FAIL"><label for="show-FAIL">Failed <b>1</b></label>
+<input type="radio" name="show" id="show-WARN"><label for="show-WARN">Warning <b>2</b></label>
+<input type="radio" name="show" id="show-UNKNOWN"><label for="show-UNKNOWN">Unknown <b>1</b></label>
+<input type="radio" name="show" id="show-PASS"><label for="show-PASS">Passed <b>11</b></label>
+</fieldset></div>
+<div class="table-wrap card"><table>
+<thead><tr><th scope="col">Check</th><th scope="col">Status</th><th scope="col">Observed</th><th scope="col">Interpretation</th><th scope="col">Next step</th></tr></thead>
+<tbody><tr data-status="PASS">
+<th scope="row" data-label="Check"><span class="name">Execution environment</span><span class="cat">Host</span></th>
+<td data-label="Status"><span class="badge" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg>PASS</span></td>
+<td data-label="Observed"><span class="value">host</span><span class="dur">0 ms</span></td>
+<td data-label="Interpretation">No container markers found (/.dockerenv, /run/.containerenv, /run/systemd/container, Kubernetes environment, /proc/1/cgroup). Detection is a heuristic; virtual machines count as hosts.</td>
+<td data-label="Next step" class="next-cell">No action indicated by this check; correlate with application behavior.</td>
+</tr><tr data-status="PASS">
+<th scope="row" data-label="Check"><span class="name">CPU utilization</span><span class="cat">Host</span></th>
+<td data-label="Status"><span class="badge" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg>PASS</span></td>
+<td data-label="Observed"><span class="value">18.4%</span><span class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="18.4" aria-label="18.4% used; warning at 80%, failure at 95%" title="18.4% used · WARN at 80% · FAIL at 95%"><span class="fill" style="width:18.4%"></span><span class="tick" style="left:80.0%"></span><span class="tick" style="left:95.0%"></span></span><span class="dur">251 ms</span></td>
+<td data-label="Interpretation">250 ms CPU sample; iowait is idle, guest time is not counted twice. Not a long-term average.<span class="threshold">WARN &gt;= 80%; FAIL &gt;= 95%</span></td>
+<td data-label="Next step" class="next-cell">No action indicated by this sample; correlate with application behavior.</td>
+</tr><tr data-status="WARN">
+<th scope="row" data-label="Check"><span class="name">Memory utilization</span><span class="cat">Host</span></th>
+<td data-label="Status"><span class="badge" data-status="WARN"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-WARN"/></svg>WARN</span></td>
+<td data-label="Observed"><span class="value">83.2%</span><span class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="83.2" aria-label="83.2% used; warning at 80%, failure at 95%" title="83.2% used · WARN at 80% · FAIL at 95%"><span class="fill" style="width:83.2%"></span><span class="tick" style="left:80.0%"></span><span class="tick" style="left:95.0%"></span></span><span class="dur">1 ms</span></td>
+<td data-label="Interpretation">Used memory based on MemAvailable, including reclaimable memory as available.<span class="threshold">WARN &gt;= 80%; FAIL &gt;= 95%</span></td>
+<td data-label="Next step" class="next-cell">Review memory trends and workload demand before changing resource limits.</td>
+</tr><tr data-status="PASS">
+<th scope="row" data-label="Check"><span class="name">Load average</span><span class="cat">Host</span></th>
+<td data-label="Status"><span class="badge" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg>PASS</span></td>
+<td data-label="Observed"><span class="value">0.84 / 0.71 / 0.62</span><span class="dur">1 ms</span></td>
+<td data-label="Interpretation">1 / 5 / 15 min load; 8 logical CPUs. PASS means counters were read; no load threshold is applied.</td>
+<td data-label="Next step" class="next-cell">Correlate sustained load with CPU count, I/O waits and application behavior.</td>
+</tr><tr data-status="PASS">
+<th scope="row" data-label="Check"><span class="name">/</span><span class="cat">Storage</span></th>
+<td data-label="Status"><span class="badge" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg>PASS</span></td>
+<td data-label="Observed"><span class="value">42.6%</span><span class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42.6" aria-label="42.6% used; warning at 80%, failure at 95%" title="42.6% used · WARN at 80% · FAIL at 95%"><span class="fill" style="width:42.6%"></span><span class="tick" style="left:80.0%"></span><span class="tick" style="left:95.0%"></span></span><span class="dur">1 ms</span></td>
+<td data-label="Interpretation">Used / (used &#43; available) capacity; reserved blocks excluded from denominator. df rounds up; this report shows one decimal.<span class="threshold">WARN &gt;= 80%; FAIL &gt;= 95%</span></td>
+<td data-label="Next step" class="next-cell">No action indicated by this check; monitor capacity growth.</td>
+</tr><tr data-status="PASS">
+<th scope="row" data-label="Check"><span class="name">Inodes /</span><span class="cat">Storage</span></th>
+<td data-label="Status"><span class="badge" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg>PASS</span></td>
+<td data-label="Observed"><span class="value">11.3%</span><span class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="11.3" aria-label="11.3% used; warning at 80%, failure at 95%" title="11.3% used · WARN at 80% · FAIL at 95%"><span class="fill" style="width:11.3%"></span><span class="tick" style="left:80.0%"></span><span class="tick" style="left:95.0%"></span></span><span class="dur">0 ms</span></td>
+<td data-label="Interpretation">Used inodes / total inodes, as df -i reports. Exhaustion blocks new files even when capacity remains.<span class="threshold">WARN &gt;= 80%; FAIL &gt;= 95%</span></td>
+<td data-label="Next step" class="next-cell">No action indicated by this check; correlate with application behavior.</td>
+</tr><tr data-status="FAIL">
+<th scope="row" data-label="Check"><span class="name">/var/lib</span><span class="cat">Storage</span></th>
+<td data-label="Status"><span class="badge" data-status="FAIL"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-FAIL"/></svg>FAIL</span></td>
+<td data-label="Observed"><span class="value">97.1%</span><span class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="97.1" aria-label="97.1% used; warning at 80%, failure at 95%" title="97.1% used · WARN at 80% · FAIL at 95%"><span class="fill" style="width:97.1%"></span><span class="tick" style="left:80.0%"></span><span class="tick" style="left:95.0%"></span></span><span class="dur">1 ms</span></td>
+<td data-label="Interpretation">Used / (used &#43; available) capacity; reserved blocks excluded from denominator. df rounds up; this report shows one decimal.<span class="threshold">WARN &gt;= 80%; FAIL &gt;= 95%</span></td>
+<td data-label="Next step" class="next-cell">Review df and identify growing data or logs. Agree on retention or capacity changes before deleting anything.</td>
+</tr><tr data-status="PASS">
+<th scope="row" data-label="Check"><span class="name">Inodes /var/lib</span><span class="cat">Storage</span></th>
+<td data-label="Status"><span class="badge" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg>PASS</span></td>
+<td data-label="Observed"><span class="value">38.5%</span><span class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="38.5" aria-label="38.5% used; warning at 80%, failure at 95%" title="38.5% used · WARN at 80% · FAIL at 95%"><span class="fill" style="width:38.5%"></span><span class="tick" style="left:80.0%"></span><span class="tick" style="left:95.0%"></span></span><span class="dur">0 ms</span></td>
+<td data-label="Interpretation">Used inodes / total inodes, as df -i reports. Exhaustion blocks new files even when capacity remains.<span class="threshold">WARN &gt;= 80%; FAIL &gt;= 95%</span></td>
+<td data-label="Next step" class="next-cell">No action indicated by this check; correlate with application behavior.</td>
+</tr><tr data-status="PASS">
+<th scope="row" data-label="Check"><span class="name">PostgreSQL</span><span class="cat">Network</span></th>
+<td data-label="Status"><span class="badge" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg>PASS</span></td>
+<td data-label="Observed"><span class="value">3 ms</span><span class="dur">3 ms</span></td>
+<td data-label="Interpretation">TCP connection established; application protocol not tested.</td>
+<td data-label="Next step" class="next-cell">Use an agreed application check if database readiness must be established.</td>
+</tr><tr data-status="PASS">
+<th scope="row" data-label="Check"><span class="name">Application health</span><span class="cat">HTTP</span></th>
+<td data-label="Status"><span class="badge" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg>PASS</span></td>
+<td data-label="Observed"><span class="value">200 · 12 ms</span><span class="dur">12 ms</span></td>
+<td data-label="Interpretation">GET response status; redirects are not followed and response bodies are not recorded. TLS certificate chain expires in 71 days (2027-03-02).<span class="threshold">2xx PASS; 3xx WARN; other statuses FAIL; certificate expiring within 14 days WARN</span></td>
+<td data-label="Next step" class="next-cell">No action indicated by this health response; application functionality remains outside this check.</td>
+</tr><tr data-status="WARN">
+<th scope="row" data-label="Check"><span class="name">Public website</span><span class="cat">HTTP</span></th>
+<td data-label="Status"><span class="badge" data-status="WARN"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-WARN"/></svg>WARN</span></td>
+<td data-label="Observed"><span class="value">200 · 41 ms</span><span class="dur">41 ms</span></td>
+<td data-label="Interpretation">GET response status; redirects are not followed and response bodies are not recorded. TLS certificate chain expires in 9 days (2026-12-30).<span class="threshold">2xx PASS; 3xx WARN; other statuses FAIL; certificate expiring within 14 days WARN</span></td>
+<td data-label="Next step" class="next-cell">Renew the TLS certificate before it expires and confirm automated renewal; do not disable certificate verification.</td>
+</tr><tr data-status="PASS">
+<th scope="row" data-label="Check"><span class="name">nginx</span><span class="cat">Service</span></th>
+<td data-label="Status"><span class="badge" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg>PASS</span></td>
+<td data-label="Observed"><span class="value">active</span><span class="dur">4 ms</span></td>
+<td data-label="Interpretation">systemd reports active; application behavior is not tested.</td>
+<td data-label="Next step" class="next-cell">Correlate with an HTTP check if request handling must be established.</td>
+</tr><tr data-status="PASS">
+<th scope="row" data-label="Check"><span class="name">Docker daemon</span><span class="cat">Container</span></th>
+<td data-label="Status"><span class="badge" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg>PASS</span></td>
+<td data-label="Observed"><span class="value">this host</span><span class="dur">38 ms</span></td>
+<td data-label="Interpretation">Docker daemon reports this host&#39;s hostname; container results describe this machine.</td>
+<td data-label="Next step" class="next-cell">No action indicated by this check; correlate with application behavior.</td>
+</tr><tr data-status="PASS">
+<th scope="row" data-label="Check"><span class="name">redis-cache</span><span class="cat">Container</span></th>
+<td data-label="Status"><span class="badge" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg>PASS</span></td>
+<td data-label="Observed"><span class="value">healthy</span><span class="dur">5 ms</span></td>
+<td data-label="Interpretation">Docker reports running with a healthy probe.</td>
+<td data-label="Next step" class="next-cell">No action indicated by the configured Docker health probe.</td>
+</tr><tr data-status="UNKNOWN">
+<th scope="row" data-label="Check"><span class="name">worker</span><span class="cat">Container</span></th>
+<td data-label="Status"><span class="badge" data-status="UNKNOWN"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-UNKNOWN"/></svg>UNKNOWN</span></td>
+<td data-label="Observed"><span class="value">—</span><span class="dur">5 ms</span></td>
+<td data-label="Interpretation">Docker inspect failed; check runtime, container name and existing access.</td>
+<td data-label="Next step" class="next-cell">Ask the operator to verify the container and existing Docker access. Do not grant privileges solely for this report.</td>
+</tr></tbody>
+</table></div>
+</section>
+<footer>
+<dl class="meta card">
+<div><dt>Captured</dt><dd>21 Dec 2026 · 05:30 UTC</dd></div>
+<div><dt>Capture duration</dt><dd>263 ms</dd></div>
+<div><dt>Checks</dt><dd>15</dd></div>
+<div><dt>Report schema</dt><dd>1.1</dd></div>
+<div><dt>Data</dt><dd>Synthetic demo</dd></div>
+</dl>
+<p>Generated by InfraDoctor. Read-only, point-in-time diagnostics: a passing check is not a guarantee of application health, and unknown checks need manual investigation.</p>
+</footer>
+</main>
+</body>
+</html>

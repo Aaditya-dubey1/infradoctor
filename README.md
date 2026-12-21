@@ -1,0 +1,136 @@
+<p align="center"><img src="assets/logo.svg" alt="InfraDoctor logo" width="72"></p>
+
+<h1 align="center">InfraDoctor</h1>
+
+<p align="center">Point-in-time Linux health reports from one static Go binary: no agent, no backend, no changes to the host.</p>
+
+<p align="center">
+  <a href="https://github.com/Aaditya-dubey1/infradoctor/actions/workflows/ci.yml"><img src="https://github.com/Aaditya-dubey1/infradoctor/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/github/go-mod/go-version/Aaditya-dubey1/infradoctor" alt="Go version">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+</p>
+
+InfraDoctor checks a Linux server's CPU, memory, load, disk capacity and inodes, plus the TCP ports, HTTP endpoints (with TLS-expiry warnings), systemd units and Docker containers you configure. It explains every result with the threshold applied and a safe next step, and writes it as text, versioned JSON or a self-contained HTML report.
+
+[![InfraDoctor HTML report (synthetic demo data)](examples/demo-desktop.png)](examples/demo-report.html)
+
+<sub>Synthetic demo data. Download [examples/demo-report.html](examples/demo-report.html) and open it in a browser, or see the [mobile layout](examples/demo-mobile.png).</sub>
+
+## Features
+
+- **Read-only and dependency-free.** Pure Go standard library; a single static binary for amd64 and arm64. It never restarts, cleans up or escalates privileges.
+- **Honest statuses.** PASS / WARN / FAIL / UNKNOWN, where UNKNOWN is never reported as healthy: a missing unit, denied socket or stalled mount is UNKNOWN with the reason.
+- **Built for pipelines.** `--fail-on` exit codes, a versioned JSON schema, and HTML plus JSON from one capture.
+- **Knows where it is running.** It warns when it runs inside a container, and refuses to report containers from a Docker daemon on another machine.
+- **Safe to share.** `--redact` replaces the hostname and configured labels; reports contain no endpoints or raw runtime errors.
+- **Accessible report.** Priority findings first, threshold meters, script-free status filters, light/dark/print styles, and status shown by icon and text, never color alone.
+
+## Install
+
+Download a release binary and verify its checksum:
+
+```sh
+curl -fsSLO https://github.com/Aaditya-dubey1/infradoctor/releases/latest/download/infradoctor-linux-amd64
+curl -fsSLO https://github.com/Aaditya-dubey1/infradoctor/releases/latest/download/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+sudo install -m 0755 infradoctor-linux-amd64 /usr/local/bin/infradoctor
+```
+
+Use `infradoctor-linux-arm64` on ARM servers. Alternatively, with Go 1.22 or newer:
+
+```sh
+go install github.com/Aaditya-dubey1/infradoctor/cmd/infradoctor@latest
+```
+
+## Quick start
+
+```sh
+infradoctor                                        # default host checks, text output
+infradoctor --demo --html-out demo.html            # synthetic report; runs no checks
+infradoctor --config config.json --check-config    # validate a configuration only
+infradoctor --config config.json --html-out report.html --json-out report.json
+```
+
+A configuration names exactly what to check:
+
+```json
+{
+  "mounts": ["/", "/var/log"],
+  "tcp": [{"name": "HTTPS listener", "target": "127.0.0.1:443"}],
+  "http": [{"name": "Public site", "target": "https://www.example.com/healthz"}],
+  "services": ["nginx.service"],
+  "containers": []
+}
+```
+
+Starter configurations for a [web server](examples/config.web-server.json), [database](examples/config.database.json) and [Docker host](examples/config.docker-host.json) are in `examples/`. Every field is documented in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+
+## Use in CI or cron
+
+```sh
+infradoctor --config /etc/infradoctor.json --fail-on warn --json-out "health-$(date +%F).json"
+```
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Nothing triggered the `--fail-on` policy |
+| 1 | `--fail-on warn`: a WARN or UNKNOWN result, no FAIL |
+| 2 | A FAIL result (with `--fail-on fail` or `warn`) |
+| 64 / 74 | Invalid arguments or configuration / output could not be written |
+
+## How it works
+
+```text
+strict JSON config -> ordered jobs -> bounded worker pool (1-32) -> results in config order
+                                            |
+                 procfs / statfs / TCP / HTTP+TLS / systemctl / docker
+                                            |
+                      optional redaction -> text / JSON / HTML
+```
+
+- **Bounded concurrency with deterministic output.** A fixed worker pool runs every check under its own deadline; results keep configuration order regardless of completion order.
+- **Cancellation that keeps evidence.** SIGINT/SIGTERM or `--run-timeout` marks unfinished checks UNKNOWN but keeps completed observations. A second signal restores default termination.
+- **No hangs on stalled mounts.** `statfs` can block in the kernel on a dead NFS server and ignores cancellation, so each mount is probed once in its own goroutine. The checks stop waiting at their deadline, and the abandoned call costs one goroutine until the process exits.
+- **Isolated failures.** A panicking check becomes UNKNOWN without the panic value; subprocess output is capped at 16 KiB and stderr is discarded.
+- **Precise state mapping.** systemd uses `systemctl show`, because `is-active` reports a mistyped unit as "inactive". Docker containers are inspected only after the daemon is confirmed to be local.
+
+Full behavior of each check, flag and limit: [docs/REFERENCE.md](docs/REFERENCE.md).
+
+## Supported environments
+
+| Environment | Support |
+| --- | --- |
+| systemd distributions (Ubuntu, Debian, RHEL, Rocky, Alma, Amazon Linux) on amd64/arm64 | Supported; static binaries also run on Alpine and other musl systems |
+| VMs and cloud instances | Supported; readings describe the VM |
+| NFS/CIFS mounts | Supported; a stalled mount is UNKNOWN at its deadline |
+| No systemd (OpenRC, Devuan, WSL without systemd) | Service checks report UNKNOWN; everything else works |
+| Inside a container | Reported as WARN: CPU and memory would describe the whole host, not the container |
+| Docker Engine on the same host | Supported; a remote `DOCKER_HOST` or Docker context is WARN and containers are not inspected |
+| Podman, containerd, CRI-O, Kubernetes nodes | Not supported for container checks (Docker CLI only) |
+
+Kernels older than 3.14 lack `MemAvailable`, so memory reports UNKNOWN. Other architectures can be built from source.
+
+## Development
+
+```sh
+make check     # gofmt, vet, tests
+make race      # race detector (needs cgo and a C compiler)
+make fuzz      # short fuzzing of the config and counter parsers
+make build     # static Linux amd64/arm64 binaries with SHA256SUMS in dist/
+```
+
+CI runs tests on Linux and Windows with the latest Go and with Go 1.22, plus race detection, fuzzing, `govulncheck` and a host smoke run. Pushing a `v*` tag runs the tests again, then publishes the Linux binaries and checksums as a GitHub Release.
+
+**Status:** v0.1.0. Linux behavior, including the race tests, is verified on Ubuntu 22.04. Docker container health states are unit-tested but not yet verified against live containers. See [docs/VALIDATION.md](docs/VALIDATION.md) for the evidence and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for open items.
+
+## Documentation
+
+- [docs/REFERENCE.md](docs/REFERENCE.md): every check, flag, exit code and design limit
+- [docs/CONFIGURATION.md](docs/CONFIGURATION.md): configuration fields and validation rules
+- [docs/REPORT_SCHEMA.md](docs/REPORT_SCHEMA.md): JSON report contract (schema 1.1)
+- [docs/VALIDATION.md](docs/VALIDATION.md): what was tested, where, and with what results
+- [CHANGELOG.md](CHANGELOG.md)
+
+## License
+
+[MIT](LICENSE)

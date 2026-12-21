@@ -1,0 +1,152 @@
+package doctor
+
+import (
+	"context"
+	"errors"
+	"os/exec"
+	"strings"
+	"time"
+)
+
+type commandRunner func(context.Context, string, ...string) ([]byte, error)
+
+// cappedOutput drains command output but retains at most 16 KiB in memory.
+type cappedOutput struct {
+	data      []byte
+	truncated bool
+}
+
+func (b *cappedOutput) Write(p []byte) (int, error) {
+	n := len(p)
+	remaining := 16*1024 - len(b.data)
+	if len(p) > remaining {
+		p = p[:remaining]
+		b.truncated = true
+	}
+	b.data = append(b.data, p...)
+	return n, nil
+}
+
+func runCommand(ctx context.Context, name string, args ...string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.WaitDelay = 250 * time.Millisecond
+	var out cappedOutput
+	cmd.Stdout = &out
+	// Stderr is discarded; raw runtime diagnostics may contain private data.
+	err := cmd.Run()
+	if out.truncated {
+		return nil, errors.New("command output exceeded limit")
+	}
+	return out.data, err
+}
+
+// interrupted reports a subprocess inspection stopped by its context. A per-check
+// deadline is distinguished from run cancellation; the runner replaces this with
+// canceled() when the parent run itself ended.
+func interrupted(name, category string, err error) Check {
+	if errors.Is(err, context.DeadlineExceeded) {
+		r := result(name, category, Unknown, "—", "Inspection did not finish within the per-check deadline; state was not established.")
+		r.interrupted = true
+		return r
+	}
+	return canceled(name, category, err)
+}
+
+// unitProperties parses `systemctl show -p LoadState -p ActiveState` output and
+// rejects anything other than exactly those two properties.
+func unitProperties(out string) (load, active string, ok bool) {
+	seen := map[string]string{}
+	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+		key, value, found := strings.Cut(strings.TrimSpace(line), "=")
+		if !found || (key != "LoadState" && key != "ActiveState") {
+			return "", "", false
+		}
+		if _, dup := seen[key]; dup {
+			return "", "", false
+		}
+		seen[key] = value
+	}
+	load, hasLoad := seen["LoadState"]
+	active, hasActive := seen["ActiveState"]
+	return load, active, hasLoad && hasActive && load != "" && active != ""
+}
+
+func service(ctx context.Context, name string) Check { return serviceWithRunner(ctx, name, runCommand) }
+
+// serviceWithRunner uses `systemctl show` rather than `is-active`, because
+// is-active prints "inactive" for units that do not exist, which would turn a
+// mistyped unit name into a FAIL instead of UNKNOWN.
+func serviceWithRunner(ctx context.Context, name string, run commandRunner) Check {
+	b, err := run(ctx, "systemctl", "show", "--property=LoadState", "--property=ActiveState", "--", name)
+	if ctx.Err() != nil {
+		return interrupted(name, "Service", ctx.Err())
+	}
+	if err != nil {
+		return result(name, "Service", Unknown, "—", "Unable to determine systemd state; runtime, unit name or permissions may be unavailable.")
+	}
+	load, active, ok := unitProperties(string(b))
+	if !ok {
+		return result(name, "Service", Unknown, "—", "Unexpected systemd output.")
+	}
+	switch load {
+	case "not-found":
+		return result(name, "Service", Unknown, "—", "systemd does not know this unit; confirm the unit name.")
+	case "loaded", "masked", "bad-setting", "error":
+	default:
+		return result(name, "Service", Unknown, "—", "Unexpected systemd load state.")
+	}
+	status := Unknown
+	detail := ""
+	switch active {
+	case "active":
+		status, detail = Pass, "systemd reports active; application behavior is not tested."
+	case "inactive", "failed", "deactivating":
+		status, detail = Fail, "systemd unit is not active."
+	case "activating", "reloading", "refreshing", "maintenance":
+		status, detail = Warn, "systemd unit is transitioning or requires maintenance."
+	default:
+		return result(name, "Service", Unknown, "—", "Unexpected systemd unit state.")
+	}
+	if load == "masked" {
+		status, detail = Fail, "systemd unit is masked; new starts are blocked even if it is currently active."
+	} else if load == "bad-setting" || load == "error" {
+		status, detail = Fail, "systemd could not load the unit configuration; review its settings locally."
+	}
+	return result(name, "Service", status, active, detail)
+}
+
+func container(ctx context.Context, name string) Check {
+	return containerWithRunner(ctx, name, runCommand)
+}
+func containerWithRunner(ctx context.Context, name string, run commandRunner) Check {
+	b, err := run(ctx, "docker", "inspect", "--type", "container", "--format", "{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}", "--", name)
+	if ctx.Err() != nil {
+		return interrupted(name, "Container", ctx.Err())
+	}
+	if err != nil {
+		return result(name, "Container", Unknown, "—", "Docker inspect failed; check runtime, container name and existing access.")
+	}
+	f := strings.Fields(string(b))
+	if len(f) != 2 {
+		return result(name, "Container", Unknown, "—", "Unexpected Docker status.")
+	}
+	switch f[0] {
+	case "created", "restarting", "removing", "paused", "exited", "dead":
+		return result(name, "Container", Fail, f[0], "Container is not running normally.")
+	case "running":
+	default:
+		return result(name, "Container", Unknown, "—", "Unexpected Docker runtime state.")
+	}
+	switch f[1] {
+	case "unhealthy":
+		return result(name, "Container", Fail, "unhealthy", "Docker health probe reports unhealthy.")
+	case "starting":
+		return result(name, "Container", Warn, "starting", "Docker health probe is starting.")
+	case "none":
+		return result(name, "Container", Pass, "running", "Container running; no health probe configured. Application health is not established.")
+	case "healthy":
+		return result(name, "Container", Pass, "healthy", "Docker reports running with a healthy probe.")
+	default:
+		return result(name, "Container", Unknown, "—", "Unexpected Docker health state.")
+	}
+}

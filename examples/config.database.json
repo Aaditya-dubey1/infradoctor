@@ -1,0 +1,11 @@
+{
+  "timeout_seconds": 5,
+  "workers": 4,
+  "warn_percent": 75,
+  "fail_percent": 90,
+  "mounts": ["/", "/var/lib/postgresql"],
+  "tcp": [{"name": "PostgreSQL listener", "target": "127.0.0.1:5432"}],
+  "http": [],
+  "services": ["postgresql.service"],
+  "containers": []
+}
