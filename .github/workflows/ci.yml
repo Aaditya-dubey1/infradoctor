@@ -17,6 +17,11 @@ jobs:
             go: '1.22.x'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    # PowerShell (the Windows default) splits "-coverprofile=coverage.out" at
+    # the dot; bash passes Go flags through unchanged on every runner.
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
