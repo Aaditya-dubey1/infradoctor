@@ -1,0 +1,4 @@
+# Check out text files with LF on every platform. gofmt and the byte-for-byte
+# synthetic sample test require it; Windows checkouts would otherwise use CRLF.
+* text=auto eol=lf
+*.png binary
