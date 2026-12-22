@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## [0.1.1] - 2026-12-22
 
+Release-tooling and documentation release. The program's checks, flags and reports are unchanged from v0.1.0.
+
+- Release binaries now carry GitHub build-provenance attestations. Verify one with `gh attestation verify infradoctor-linux-amd64 --repo Aaditya-dubey1/infradoctor`.
 - Publish the synthetic demo report, rendered from the current source, to GitHub Pages.
-- Attest build provenance for release binaries, and take release notes from this file.
+- Take release notes from this file.
 - Pin workflow actions to commit SHAs at their Node 24 versions, keep them current with Dependabot, and stop persisting checkout credentials.
 - Add a security policy with private vulnerability reporting.
 - Show a sample of the text output in the README.
