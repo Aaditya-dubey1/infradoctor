@@ -149,7 +149,7 @@ make build     # static Linux amd64/arm64 binaries with SHA256SUMS in dist/
 
 CI runs tests on Linux and Windows with the latest Go and with Go 1.22, plus race detection, fuzzing, `govulncheck` and a host smoke run. Pushing a `v*` tag runs the tests again, then publishes the Linux binaries with checksums, build-provenance attestations and the tag's CHANGELOG section as release notes. Every push to `main` redeploys the live demo. Workflow actions are pinned to commit SHAs and kept current by Dependabot.
 
-**Status:** v0.1.0. Linux behavior, including the race tests, is verified on Ubuntu 22.04. Docker container health states are unit-tested but not yet verified against live containers. See [docs/VALIDATION.md](docs/VALIDATION.md) for the evidence and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for open items.
+**Status:** v0.1.1 (the v0.1.0 program with attested release binaries). Linux behavior, including the race tests, is verified on Ubuntu 22.04. Docker container health states are unit-tested but not yet verified against live containers. See [docs/VALIDATION.md](docs/VALIDATION.md) for the evidence and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for open items.
 
 ## Documentation
 
