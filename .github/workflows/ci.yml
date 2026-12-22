@@ -23,8 +23,10 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ matrix.go }}
           cache: false
@@ -59,7 +61,7 @@ jobs:
           go test -run '^$' -fuzz '^FuzzParseConfig$' -fuzztime 20s ./internal/doctor
           go test -run '^$' -fuzz '^FuzzHostParsers$' -fuzztime 20s ./internal/doctor
           go test -run '^$' -fuzz '^FuzzStorageArithmetic$' -fuzztime 10s ./internal/doctor
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: synthetic-demo-${{ runner.os }}-go${{ matrix.go }}
           path: bin/demo-report.*
@@ -69,8 +71,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
           cache: false
@@ -80,8 +84,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
           cache: false
@@ -89,3 +95,8 @@ jobs:
         run: |
           make build VERSION=ci
           cat dist/SHA256SUMS
+      - name: Release notes extract from CHANGELOG.md, as the release workflow does
+        run: |
+          latest="$(sed -n 's/^## \[\([^]]*\)\].*/\1/p' CHANGELOG.md | head -n 1)"
+          test -n "$latest"
+          make release-notes VERSION="v$latest"

@@ -1,37 +1,50 @@
 # Changelog
 
-## Unreleased — v0.1.0 candidate
+## Unreleased
 
-- Split configuration, host/network/service checks, execution and result types into focused files.
-- Reject duplicate/null/unknown configuration fields, invalid endpoint authorities and ports, unsafe labels, ambiguous check names and out-of-bounds settings.
-- Distinguish parent cancellation from endpoint failure, propagate Linux SIGTERM and add an optional overall cancellation deadline.
-- Correct filesystem utilization to use df-style usable capacity and test reserved-block behavior.
-- Validate CPU/memory/load counters, cap subprocess output and avoid publishing raw runtime errors.
-- Add build/schema version output, configuration-only validation and copied label-redacted reports.
-- Add report summary, status counts, thresholds, check/capture timing and safe next steps to versioned JSON, text and responsive self-contained HTML.
-- Generate labeled synthetic examples with the Go renderer; retire the separate Python template approximation.
-- Expand deterministic local-only tests and configure Windows/Linux CI, Linux race testing, host smoke checks and cross-compilation.
-- Document configuration, report schema, commercial scope, actual validation evidence and remaining release gates.
-- Query systemd with `systemctl show` so a mistyped or missing unit is UNKNOWN instead of FAIL; masked units are FAIL and maintenance/refreshing are WARN.
-- Report subprocess per-check timeouts as per-check deadlines rather than run deadlines.
-- Refuse an existing `--out` path before collecting, so a finished capture is never discarded.
-- Restore default signal handling after the first interrupt/SIGTERM; a second signal requests normal OS termination. Separate the signal context from the timeout context to avoid a reproduced data race; automated Linux tests exercise second SIGINT/SIGTERM against blocked output. Uninterruptible kernel I/O remains an OS limit.
-- Treat unexpected systemd load/active states as UNKNOWN, and apply the masked-unit FAIL policy even when the unit is active.
-- Add inode observations, optional numeric utilization measures and report schema 1.1, plus verified-TLS certificate-expiry warnings.
-- Preserve completed observations during cancellation and isolate individual check panics without leaking panic data.
-- Redesign the HTML report: overall verdict, severity-sorted priority findings with next steps, utilization meters with threshold ticks, script-free status filters, light/dark themes, print styling, icon-plus-text status labels and forced-colors support.
-- Add starter configurations for web-server, database and Docker hosts, validated by tests.
-- Add fuzz targets for configuration parsing, procfs/systemd parsers and storage arithmetic.
-- Add portable source packaging scripts (forward-slash ZIP paths) and extend CI with a Go 1.22 job, fuzz smoke runs, govulncheck and release checksums.
-- Bound filesystem checks by the per-check deadline: each mount is queried once, and a stalled network mount reports UNKNOWN instead of holding the whole run.
-- Add an `Execution environment` host check that reports WARN when container markers show the tool is not running on the host.
-- Add a `Docker daemon` check, when containers are configured, that reports WARN if `DOCKER_HOST` or a Docker context points at another machine; the daemon's name is not recorded.
-- Add `--html-out` and `--json-out` so HTML and JSON (and optionally `--out`) are rendered from one capture; if any file fails, all files of the run are removed.
-- Document supported and unsupported Linux, container and Docker environments.
-- Require a local Docker target (from the default, `DOCKER_HOST` or the active Docker context) as well as a matching daemon hostname for `Docker daemon` PASS. Inspect containers only after that PASS; otherwise report them as UNKNOWN "not inspected".
-- Judge utilization status on the displayed one-decimal value, so a reading shown as 80.0% is never PASS against an 80% threshold.
-- License the project under MIT.
-- Add a tag-triggered release workflow that re-verifies, builds version-stamped static Linux binaries and publishes them with SHA-256 checksums; add a Makefile shared by CI and releases.
-- Move reference documentation into `docs/` and shorten the README.
+- Publish the synthetic demo report, rendered from the current source, to GitHub Pages.
+- Attest build provenance for release binaries, and take release notes from this file.
+- Pin workflow actions to commit SHAs at their Node 24 versions, keep them current with Dependabot, and stop persisting checkout credentials.
+- Add a security policy with private vulnerability reporting.
+- Show a sample of the text output in the README.
 
-No release has been tagged or published. See [docs/VALIDATION.md](docs/VALIDATION.md) for what was actually executed.
+## [0.1.0] - 2026-12-22
+
+First public release: point-in-time Linux health reports from one static, read-only Go binary.
+
+### Checks
+
+- **Host:** execution environment (WARN when running inside a container), CPU utilization from a 250 ms sample, memory from `MemAvailable`, and load average.
+- **Storage:** df-style capacity and inode utilization per mount. A stalled NFS/CIFS mount reports UNKNOWN at its deadline instead of holding the run.
+- **Network:** TCP connect, and HTTP status with TLS certificate-expiry warnings. Redirects are not followed and bodies are not recorded.
+- **Services:** systemd units through `systemctl show`. A missing or mistyped unit is UNKNOWN; a masked unit is FAIL.
+- **Containers:** Docker health state, inspected only after a `Docker daemon` check confirms the Docker target is local and the daemon reports this host.
+
+### Reports
+
+- Text, versioned JSON (schema 1.1) and a self-contained, accessible HTML report with priority findings and next steps, threshold meters, script-free status filters, and light, dark and print styles.
+- `--html-out` and `--json-out` render several formats from one capture; existing files are never overwritten.
+- `--redact` replaces the hostname and configured labels; no report contains endpoints or raw runtime errors.
+- Utilization status is judged on the displayed one-decimal value, so 80.0% is never PASS against an 80% threshold.
+
+### Operation
+
+- `--fail-on none|fail|warn` exit codes for CI and cron, `--check-config` and `--run-timeout`.
+- Strict configuration: unknown or duplicate fields, unsafe labels and out-of-range settings are rejected.
+- Cancellation by SIGINT, SIGTERM or `--run-timeout` keeps completed results and marks the rest UNKNOWN; a second signal terminates normally. A panicking check becomes UNKNOWN.
+- Starter configurations for web-server, database and Docker hosts.
+
+### Build and release
+
+- Go standard library only. Static linux/amd64 and linux/arm64 binaries with SHA-256 checksums, published by a tag-triggered workflow.
+- CI on Linux and Windows with the latest Go and Go 1.22, plus race detection, fuzzing, `govulncheck` and a host smoke run.
+- MIT license.
+
+### Known limitations
+
+- Tested revision `9ada7c7`: hosted CI on Linux and Windows. The same Go source was also run live on Ubuntu 22.04 (kernel 5.15, amd64).
+- Docker container health states are unit-tested only; the live Docker daemon checks ran against a host with no containers.
+- Container checks support the Docker CLI only, not Podman, containerd or CRI-O. Without systemd, service checks report UNKNOWN.
+- Run inside a container, host checks describe the whole host and are reported as WARN.
+
+What was actually executed, where and with what results: [docs/VALIDATION.md](https://github.com/Aaditya-dubey1/infradoctor/blob/main/docs/VALIDATION.md).

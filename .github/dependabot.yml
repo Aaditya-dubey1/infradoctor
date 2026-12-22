@@ -1,0 +1,13 @@
+# InfraDoctor uses only the Go standard library, so the workflow actions are
+# its only third-party dependencies. Dependabot keeps their SHA pins current.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci

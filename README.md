@@ -12,9 +12,11 @@
 
 InfraDoctor checks a Linux server's CPU, memory, load, disk capacity and inodes, plus the TCP ports, HTTP endpoints (with TLS-expiry warnings), systemd units and Docker containers you configure. It explains every result with the threshold applied and a safe next step, and writes it as text, versioned JSON or a self-contained HTML report.
 
-[![InfraDoctor HTML report (synthetic demo data)](examples/demo-desktop.png)](examples/demo-report.html)
+[![InfraDoctor HTML report (synthetic demo data)](examples/demo-desktop.png)](https://aaditya-dubey1.github.io/infradoctor/)
 
-<sub>Synthetic demo data. Download [examples/demo-report.html](examples/demo-report.html) and open it in a browser, or see the [mobile layout](examples/demo-mobile.png).</sub>
+<p align="center"><b><a href="https://aaditya-dubey1.github.io/infradoctor/">Open the live demo report</a></b> · <a href="examples/demo-mobile.png">mobile layout</a> · <a href="https://aaditya-dubey1.github.io/infradoctor/demo-report.json">same capture as JSON</a></p>
+
+<sub>Synthetic demo data, rendered from the current source on every push to <code>main</code>.</sub>
 
 ## Features
 
@@ -36,7 +38,9 @@ sha256sum --check --ignore-missing SHA256SUMS
 sudo install -m 0755 infradoctor-linux-amd64 /usr/local/bin/infradoctor
 ```
 
-Use `infradoctor-linux-arm64` on ARM servers. Alternatively, with Go 1.22 or newer:
+Use `infradoctor-linux-arm64` on ARM servers. Releases after v0.1.0 also carry [build-provenance attestations](SECURITY.md#verifying-release-binaries): `gh attestation verify infradoctor-linux-amd64 --repo Aaditya-dubey1/infradoctor`.
+
+Alternatively, with Go 1.22 or newer:
 
 ```sh
 go install github.com/Aaditya-dubey1/infradoctor/cmd/infradoctor@latest
@@ -49,6 +53,30 @@ infradoctor                                        # default host checks, text o
 infradoctor --demo --html-out demo.html            # synthetic report; runs no checks
 infradoctor --config config.json --check-config    # validate a configuration only
 infradoctor --config config.json --html-out report.html --json-out report.json
+```
+
+Text output, abridged from the synthetic demo:
+
+```text
+$ infradoctor --demo --fail-on warn
+InfraDoctor | demo-node-01 | 2026-12-21T05:30:00Z
+DEMO — synthetic results, not an actual audit
+Failures detected. Review findings and unknown checks before deciding on action.
+Capture: 263 ms | PASS 11 | WARN 2 | FAIL 1 | UNKNOWN 1
+PASS    Host         CPU utilization          18.4% — 250 ms CPU sample; iowait is idle, guest time is not counted twice. …
+  Threshold: WARN >= 80%; FAIL >= 95%
+WARN    Host         Memory utilization       83.2% — Used memory based on MemAvailable, including reclaimable memory as available.
+  Threshold: WARN >= 80%; FAIL >= 95%
+  Next: Review memory trends and workload demand before changing resource limits.
+FAIL    Storage      /var/lib                 97.1% — Used / (used + available) capacity; reserved blocks excluded from denominator. …
+  Threshold: WARN >= 80%; FAIL >= 95%
+  Next: Review df and identify growing data or logs. Agree on retention or capacity changes before deleting anything.
+WARN    HTTP         Public website           200 · 41 ms — … TLS certificate chain expires in 9 days (2026-12-30).
+  Next: Renew the TLS certificate before it expires and confirm automated renewal; do not disable certificate verification.
+UNKNOWN Container    worker                   — — Docker inspect failed; check runtime, container name and existing access.
+  Next: Ask the operator to verify the container and existing Docker access. Do not grant privileges solely for this report.
+$ echo $?
+2
 ```
 
 A configuration names exactly what to check:
@@ -119,7 +147,7 @@ make fuzz      # short fuzzing of the config and counter parsers
 make build     # static Linux amd64/arm64 binaries with SHA256SUMS in dist/
 ```
 
-CI runs tests on Linux and Windows with the latest Go and with Go 1.22, plus race detection, fuzzing, `govulncheck` and a host smoke run. Pushing a `v*` tag runs the tests again, then publishes the Linux binaries and checksums as a GitHub Release.
+CI runs tests on Linux and Windows with the latest Go and with Go 1.22, plus race detection, fuzzing, `govulncheck` and a host smoke run. Pushing a `v*` tag runs the tests again, then publishes the Linux binaries with checksums, build-provenance attestations and the tag's CHANGELOG section as release notes. Every push to `main` redeploys the live demo. Workflow actions are pinned to commit SHAs and kept current by Dependabot.
 
 **Status:** v0.1.0. Linux behavior, including the race tests, is verified on Ubuntu 22.04. Docker container health states are unit-tested but not yet verified against live containers. See [docs/VALIDATION.md](docs/VALIDATION.md) for the evidence and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for open items.
 
@@ -130,6 +158,7 @@ CI runs tests on Linux and Windows with the latest Go and with Go 1.22, plus rac
 - [docs/REPORT_SCHEMA.md](docs/REPORT_SCHEMA.md): JSON report contract (schema 1.1)
 - [docs/VALIDATION.md](docs/VALIDATION.md): what was tested, where, and with what results
 - [CHANGELOG.md](CHANGELOG.md)
+- [SECURITY.md](SECURITY.md): reporting vulnerabilities and verifying release binaries
 
 ## License
 

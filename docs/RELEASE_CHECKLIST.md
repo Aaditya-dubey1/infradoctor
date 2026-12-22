@@ -1,6 +1,6 @@
 # v0.1.0 release checklist
 
-This is a development candidate. Cross-compiling Linux binaries is not evidence of Linux runtime correctness.
+v0.1.0 was released on 2026-12-22; the open items below remain for later releases. Cross-compiling Linux binaries is not evidence of Linux runtime correctness.
 
 ## Local evidence
 
@@ -39,9 +39,11 @@ This is a development candidate. Cross-compiling Linux binaries is not evidence 
 - [x] Hosted CI green on GitHub Actions (run 50848412348, commit 2343a9d): Linux and Windows tests on stable Go, the Go 1.22 job, Linux race tests, fuzz smoke, host smoke check, `govulncheck` and Linux cross-builds. The first hosted runs exposed two Windows-only CI issues, both fixed: CRLF checkouts (fixed with `.gitattributes`) and PowerShell splitting `-coverprofile=coverage.out` (test steps now run in bash).
 - [x] License chosen: MIT (`LICENSE`). Client-specific configurations and reports are governed by each client agreement.
 - [x] Release workflow (`.github/workflows/release.yml`): a `v*` tag re-runs vet and race tests, builds version-stamped static Linux binaries with `make build`, and publishes them with SHA256SUMS via the runner's `gh` CLI.
-- [x] Git history initialized; the committed source (57 files) was checked for private paths, office hostnames, IPs, VPN names, passwords and tokens before the first push. Workflows use only `actions/checkout`, `actions/setup-go` and `actions/upload-artifact`, with `contents: read` (CI) and `contents: write` only for the tag-triggered release.
+- [x] Git history initialized; the committed source (57 files) was checked for private paths, office hostnames, IPs, VPN names, passwords and tokens before the first push. Workflows use only first-party `actions/*` actions. Every workflow defaults to `contents: read`; `contents: write` and attestation permissions are granted only to the tag-triggered release job, and `pages: write` only to the Pages deploy job.
 - [x] Repository published at github.com/Aaditya-dubey1/infradoctor on the owner's instruction; hosted CI passing on the pushed revision.
-- [ ] Record the final tested revision, limitations and environment in release notes.
-- [ ] With explicit instruction, tag/publish v0.1.0 and update portfolio claims to the verified state.
+- [x] Tagged and published v0.1.0 on the owner's instruction (release workflow run 50983741937, commit 9ada7c7); the downloaded assets matched SHA256SUMS.
+- [x] Tested revision, limitations and environment recorded in the v0.1.0 section of `CHANGELOG.md`, which is also the release notes. Later releases take their notes from their CHANGELOG section (`make release-notes`).
+- [x] Supply chain: workflow actions pinned to commit SHAs on their Node 24 versions and updated by Dependabot; checkouts do not persist credentials; releases after v0.1.0 carry build-provenance attestations; `SECURITY.md` with private vulnerability reporting.
+- [ ] Update portfolio claims to the verified state.
 
 Do not mark CI, race detection, production usage or a Linux live run as passed based on compilation or synthetic samples. No account eligibility, hosted workflow execution or publication is implied by local changes.

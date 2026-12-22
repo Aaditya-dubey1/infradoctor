@@ -1,11 +1,12 @@
 name: Release
-# Pushing a tag such as v0.1.0 re-runs the checks, builds static Linux
-# binaries stamped with the tag, and publishes them with SHA-256 checksums.
+# Pushing a tag such as v0.1.1 re-runs the checks, builds static Linux
+# binaries stamped with the tag, attests their build provenance, and publishes
+# them with SHA-256 checksums and the tag's CHANGELOG section as release notes.
 on:
   push:
     tags: ['v*']
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -13,14 +14,22 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write     # create the release
+      id-token: write     # sign the provenance attestation (Sigstore)
+      attestations: write # store the attestation
     env:
       VERSION: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
           cache: false
+      - name: Extract release notes from CHANGELOG.md
+        run: make release-notes VERSION="$VERSION"
       - name: Verify before releasing
         run: |
           test -z "$(gofmt -l cmd internal)"
@@ -31,9 +40,15 @@ jobs:
           make build VERSION="$VERSION"
           ./dist/infradoctor-linux-amd64 --version | grep -F "InfraDoctor $VERSION "
           cat dist/SHA256SUMS
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/infradoctor-linux-amd64
+            dist/infradoctor-linux-arm64
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$VERSION" dist/infradoctor-linux-amd64 dist/infradoctor-linux-arm64 dist/SHA256SUMS \
-            --title "InfraDoctor $VERSION" --generate-notes --verify-tag
+            --title "InfraDoctor $VERSION" --notes-file dist/release-notes.md --verify-tag
