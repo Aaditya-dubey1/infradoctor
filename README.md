@@ -2,7 +2,7 @@
 
 <h1 align="center">InfraDoctor</h1>
 
-<p align="center">Point-in-time Linux health reports from one static Go binary: no agent, no backend, no changes to the host.</p>
+<p align="center">A safe first look at an unfamiliar Linux server: run one static binary, change nothing, and get a health report you can share.</p>
 
 <p align="center">
   <a href="https://github.com/Aaditya-dubey1/infradoctor/actions/workflows/ci.yml"><img src="https://github.com/Aaditya-dubey1/infradoctor/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -26,6 +26,18 @@ InfraDoctor checks a Linux server's CPU, memory, load, disk capacity and inodes,
 - **Knows where it is running.** It warns when it runs inside a container, and refuses to report containers from a Docker daemon on another machine.
 - **Safe to share.** `--redact` replaces the hostname and configured labels; reports contain no endpoints or raw runtime errors.
 - **Accessible report.** Priority findings first, threshold meters, script-free status filters, light/dark/print styles, and status shown by icon and text, never color alone.
+
+## How it differs
+
+InfraDoctor is for the moment you get SSH access to a server and need to know, within minutes and without installing anything, what is wrong and what to do next. It complements monitoring rather than replacing it.
+
+| Tool | Best at | InfraDoctor instead |
+| --- | --- | --- |
+| [goss](https://github.com/goss-org/goss) | Validating a server against the state you declare in YAML | Triages health with no expectations written in advance, and explains each finding with its threshold and a next step |
+| [Netdata](https://github.com/netdata/netdata), [Glances](https://github.com/nicolargo/glances) | Watching live metrics with an agent or an interactive dashboard | Runs once, leaves nothing behind, and produces a report you can attach to a ticket or send to a client |
+| [node_exporter](https://github.com/prometheus/node_exporter) + Prometheus | Long-term metrics, trends and alerting across a fleet | Needs no metrics stack, and checks service, endpoint, TLS and container state as well as host counters |
+
+Use InfraDoctor before an incident handoff, a maintenance window or an audit, or on a server that has no monitoring yet.
 
 ## Install
 
