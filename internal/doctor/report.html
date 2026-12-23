@@ -56,6 +56,17 @@ code,.value{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-vari
 .next{font-size:14px;padding-top:10px;margin-top:auto;border-top:1px solid var(--line)}
 .next span{display:block;font-size:12px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
 .empty{padding:18px 20px;color:var(--ink-2)}
+.focus{margin-top:18px;padding:20px 24px;border-left:5px solid var(--s);display:grid;gap:10px}
+.focus-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.focus-head h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
+.focus .headline{font-size:17px;font-weight:600;max-width:72ch}
+.focus ul{margin:0;padding-left:18px;font-size:14px}.focus li{margin:3px 0}.focus li code{font-size:13px;overflow-wrap:anywhere}
+.focus .gap{font-size:14px;color:var(--ink-2);max-width:80ch}
+.coverage{padding:16px 20px;display:grid;gap:8px;font-size:14px}
+.coverage p{color:var(--ink-2)}
+.coverage dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:4px 16px}
+.coverage dt{font-weight:600;font-variant-numeric:tabular-nums}.coverage dd{margin:0;color:var(--ink-2);overflow-wrap:anywhere}
+.reason{display:block;margin-top:6px;font-size:12px;font-weight:600;color:var(--ink-2)}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;padding:3px 9px 3px 5px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
 .meter{position:relative;display:block;height:8px;border-radius:4px;background:var(--grid);background:color-mix(in srgb,var(--s) 22%,var(--surface));margin:7px 0 3px;max-width:200px}
 .fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--s)}
@@ -91,7 +102,7 @@ footer{margin-top:28px;font-size:13px;color:var(--ink-2)}
 .meta dd{margin:2px 0 0;color:var(--ink);font-variant-numeric:tabular-nums}
 @media (max-width:820px){.tiles{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr}.verdict{min-width:0}}
 @media (max-width:720px){main{padding:20px 14px 40px}.hero{padding:20px}.table-wrap{overflow:visible}table,tbody,tr,th,td{display:block;width:100%}thead{display:none}tbody tr{border-top:1px solid var(--line);padding:12px 16px;box-shadow:inset 3px 0 var(--s)}tbody th,tbody td{border:0;padding:5px 0;box-shadow:none;min-width:0}tbody td::before{content:attr(data-label);display:block;font-size:11px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}.next-cell{min-width:0}}
-@media print{:root{--page:#fff;--surface:#fff;--ink:#111;--ink-2:#444;--line:#ccc;--grid:#e5e5e5;--head:#f3f3f3;--notice:#fff;--shadow:none}body{font-size:12px}main{padding:0;max-width:none}.filters{display:none!important}tbody tr{display:table-row!important;break-inside:avoid}.finding,.tile,.hero{break-inside:avoid}tbody tr:hover{background:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{:root{--page:#fff;--surface:#fff;--ink:#111;--ink-2:#444;--line:#ccc;--grid:#e5e5e5;--head:#f3f3f3;--notice:#fff;--shadow:none}body{font-size:12px}main{padding:0;max-width:none}.filters{display:none!important}tbody tr{display:table-row!important;break-inside:avoid}.finding,.tile,.hero,.focus,.coverage{break-inside:avoid}tbody tr:hover{background:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media (forced-colors:active){.meter{border:1px solid CanvasText}.fill{forced-color-adjust:none;background:Highlight}.hero,.finding{border-color:CanvasText}}
 </style>
 </head>
@@ -125,6 +136,12 @@ footer{margin-top:28px;font-size:13px;color:var(--ink-2)}
 <div class="tile card{{if not (count . "UNKNOWN")}} zero{{end}}" data-status="UNKNOWN"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-UNKNOWN"/></svg><b>{{count . "UNKNOWN"}}</b><span>Unknown</span></div>
 <div class="tile card{{if not (count . "PASS")}} zero{{end}}" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg><b>{{count . "PASS"}}</b><span>Passed</span></div>
 </section>
+{{with .Focus}}<section class="focus card" data-status="{{.Status}}" aria-labelledby="focus-title">
+<div class="focus-head">{{template "badge" .Status}}<h2 id="focus-title">Start here · {{.Area}}</h2></div>
+<p class="headline">{{.Headline}}</p>
+{{with .Evidence}}<ul aria-label="Evidence">{{range .}}<li><code>{{.}}</code></li>{{end}}</ul>{{end}}
+{{with .Uncertainty}}<p class="gap"><strong>Uncertainty:</strong> {{.}}</p>{{end}}
+</section>{{end}}
 <section class="block" aria-labelledby="findings-title">
 <div class="block-head"><div><h2 id="findings-title">Priority findings</h2><p>Failures first, then warnings, then checks that could not be established.</p></div></div>
 {{with findings .}}<div class="findings">
@@ -138,6 +155,12 @@ footer{margin-top:28px;font-size:13px;color:var(--ink-2)}
 <p class="next"><span>Next step</span>{{.NextStep}}</p>
 </article>
 {{end}}</div>{{else}}<p class="empty card">No check needs attention. This is a point-in-time observation, not a guarantee of system health.</p>{{end}}
+</section>
+<section class="block" aria-labelledby="coverage-title">
+<div class="block-head"><div><h2 id="coverage-title">Coverage</h2><p>What this report could not establish, grouped by cause.</p></div></div>
+<div class="coverage card"><p>{{coverageSummary .}}</p>
+{{with coverage .}}<dl>{{range .}}<dt>{{.Count}} · {{.Label}}</dt><dd>{{range $i, $n := .Names}}{{if $i}}, {{end}}{{$n}}{{end}}</dd>{{end}}</dl>{{end}}
+</div>
 </section>
 <section class="block results" aria-labelledby="results-title">
 <div class="block-head"><div><h2 id="results-title">All checks</h2><p>{{len .Checks}} {{plural (len .Checks) "check" "checks"}} in configuration order.</p></div>
@@ -154,7 +177,7 @@ footer{margin-top:28px;font-size:13px;color:var(--ink-2)}
 <th scope="row" data-label="Check"><span class="name">{{.Name}}</span><span class="cat">{{.Category}}</span>{{with .ID}}<span class="cid">{{.}}</span>{{end}}</th>
 <td data-label="Status">{{template "badge" .Status}}</td>
 <td data-label="Observed"><span class="value">{{.Value}}</span>{{template "meter" .}}<span class="dur">{{.DurationMS}} ms</span></td>
-<td data-label="Interpretation">{{.Detail}}{{with .Items}}<ul class="items">{{range .}}<li><code>{{.}}</code></li>{{end}}</ul>{{end}}{{if .Threshold}}<span class="threshold">{{.Threshold}}</span>{{end}}</td>
+<td data-label="Interpretation">{{.Detail}}{{with .Reason}}<span class="reason">Not established: {{reasonLabel .}}</span>{{end}}{{with .Items}}<ul class="items">{{range .}}<li><code>{{.}}</code></li>{{end}}</ul>{{end}}{{if .Threshold}}<span class="threshold">{{.Threshold}}</span>{{end}}</td>
 <td data-label="Next step" class="next-cell">{{.NextStep}}</td>
 </tr>{{end}}</tbody>
 </table></div>

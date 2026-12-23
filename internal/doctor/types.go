@@ -37,6 +37,9 @@ type Check struct {
 	// Items lists what an automatic check found, such as failed unit names.
 	// Redaction removes it, because discovered names can be private.
 	Items []string `json:"items,omitempty"`
+	// Reason says why an UNKNOWN result was not established; it is empty for
+	// every other status. See reasonLabels.
+	Reason string `json:"reason,omitempty"`
 
 	// interrupted marks a result produced because the check's context ended,
 	// rather than a completed observation. It is never serialized.
@@ -52,7 +55,42 @@ type Report struct {
 	Redacted      bool           `json:"redacted"`
 	Summary       string         `json:"summary"`
 	StatusCounts  map[Status]int `json:"status_counts"`
-	Checks        []Check        `json:"checks"`
+	// UnknownReasons counts UNKNOWN results by reason: the coverage gaps.
+	UnknownReasons map[string]int `json:"unknown_reasons,omitempty"`
+	// Focus says where to start: see focus.go. It is absent when every check passed.
+	Focus  *Focus  `json:"focus,omitempty"`
+	Checks []Check `json:"checks"`
+}
+
+// Reasons an UNKNOWN result was not established.
+const (
+	reasonUnsupported = "unsupported" // the system lacks the interface or tool
+	reasonAccess      = "access"      // permission denied
+	reasonTimeout     = "timeout"     // the per-check or run deadline passed
+	reasonCanceled    = "canceled"    // the run was interrupted
+	reasonDependency  = "dependency"  // a prerequisite check did not pass
+	reasonInternal    = "internal"    // an InfraDoctor defect
+	reasonUnavailable = "unavailable" // the source failed or gave unexpected data
+)
+
+// reasonLabels lists the reasons in display order with their wording.
+var reasonLabels = []struct{ reason, label string }{
+	{reasonAccess, "access denied"},
+	{reasonUnsupported, "not supported on this system"},
+	{reasonTimeout, "timed out"},
+	{reasonDependency, "blocked by another check"},
+	{reasonUnavailable, "source unavailable or unexpected"},
+	{reasonCanceled, "run canceled"},
+	{reasonInternal, "internal error"},
+}
+
+func reasonLabel(reason string) string {
+	for _, l := range reasonLabels {
+		if l.reason == reason {
+			return l.label
+		}
+	}
+	return reason
 }
 
 func result(name, category string, status Status, value, detail string) Check {
@@ -89,7 +127,25 @@ func (r Report) Counts() map[Status]int {
 func (r *Report) finalize() {
 	r.SchemaVersion = SchemaVersion
 	r.CapturedAt = r.CapturedAt.UTC()
+	// Copy before normalizing: the caller may still hold the original slice.
+	r.Checks = append([]Check(nil), r.Checks...)
+	r.UnknownReasons = nil
+	for i := range r.Checks {
+		c := &r.Checks[i]
+		if c.Status != Unknown {
+			c.Reason = ""
+			continue
+		}
+		if c.Reason == "" {
+			c.Reason = reasonUnavailable
+		}
+		if r.UnknownReasons == nil {
+			r.UnknownReasons = map[string]int{}
+		}
+		r.UnknownReasons[c.Reason]++
+	}
 	r.StatusCounts = r.Counts()
+	r.Focus = focus(r.Checks)
 	switch {
 	case r.StatusCounts[Fail] > 0:
 		r.Summary = "Failures detected. Review findings and unknown checks before deciding on action."

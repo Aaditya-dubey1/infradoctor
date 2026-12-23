@@ -43,7 +43,21 @@ func (e sysEnv) linuxOnly(name, category string) (Check, bool) {
 	if e.goos == "linux" {
 		return Check{}, false
 	}
-	return result(name, category, Unknown, "—", "This check reads Linux kernel interfaces and requires Linux."), true
+	r := result(name, category, Unknown, "—", "This check reads Linux kernel interfaces and requires Linux.")
+	r.Reason = reasonUnsupported
+	return r, true
+}
+
+// unreadable is the UNKNOWN result for a source that could not be read. A
+// permission error is reported as such, because it is a different gap from a
+// missing or broken source: more access, not a fix, would close it.
+func unreadable(name, category string, err error, detail string) Check {
+	r := result(name, category, Unknown, "—", detail)
+	if errors.Is(err, fs.ErrPermission) {
+		r.Detail += " Permission was denied."
+		r.Reason = reasonAccess
+	}
+	return r
 }
 
 // clockState is the kernel's view of time synchronization (adjtimex).

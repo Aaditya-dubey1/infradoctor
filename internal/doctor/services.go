@@ -47,6 +47,7 @@ func runCommand(ctx context.Context, name string, args ...string) ([]byte, error
 func interrupted(name, category string, err error) Check {
 	if errors.Is(err, context.DeadlineExceeded) {
 		r := result(name, category, Unknown, "—", "Inspection did not finish within the per-check deadline; state was not established.")
+		r.Reason = reasonTimeout
 		r.interrupted = true
 		return r
 	}
@@ -111,6 +112,11 @@ func failedUnits(ctx context.Context, e sysEnv) Check {
 	b, err := e.run(ctx, "systemctl", "list-units", "--state=failed", "--no-legend", "--no-pager", "--plain")
 	if ctx.Err() != nil {
 		return interrupted(labelFailedUnits, "Service", ctx.Err())
+	}
+	if errors.Is(err, exec.ErrNotFound) {
+		r := result(labelFailedUnits, "Service", Unknown, "—", "systemctl is not installed, so this host is not managed by systemd (common inside containers).")
+		r.Reason = reasonUnsupported
+		return r
 	}
 	if err != nil {
 		return result(labelFailedUnits, "Service", Unknown, "—", "Unable to list systemd units; systemd may be unavailable, for example inside a container.")

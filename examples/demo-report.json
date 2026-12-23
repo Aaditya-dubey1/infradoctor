@@ -8,9 +8,21 @@
   "summary": "Failures detected. Review findings and unknown checks before deciding on action.",
   "status_counts": {
     "FAIL": 1,
-    "PASS": 19,
+    "PASS": 21,
     "UNKNOWN": 1,
-    "WARN": 4
+    "WARN": 5
+  },
+  "unknown_reasons": {
+    "unavailable": 1
+  },
+  "focus": {
+    "area": "Storage",
+    "status": "FAIL",
+    "headline": "1 failure in storage. Next, 3 warnings in memory; then 2 more findings in 2 other areas.",
+    "evidence": [
+      "FAIL /var/lib: 97.1%"
+    ],
+    "uncertainty": "Not established elsewhere: worker (source unavailable or unexpected)."
   },
   "checks": [
     {
@@ -83,6 +95,39 @@
       "detail": "1 / 5 / 15 min load; 8 logical CPUs. PASS means counters were read; no load threshold is applied.",
       "next_step": "Correlate sustained load with CPU count, I/O waits and application behavior.",
       "duration_ms": 1
+    },
+    {
+      "id": "host.cpu_pressure",
+      "name": "CPU pressure",
+      "category": "Host",
+      "status": "PASS",
+      "value": "some 1.8%",
+      "detail": "Share of the last minute in which some tasks were stalled waiting for CPU. Over 10 s / 5 min: 2.4% / 1.5%.",
+      "threshold": "WARN when some \u003e= 20% of the last minute; pressure never FAILs on its own",
+      "next_step": "No action indicated by this check; correlate with application behavior.",
+      "duration_ms": 0
+    },
+    {
+      "id": "host.memory_pressure",
+      "name": "Memory pressure",
+      "category": "Host",
+      "status": "WARN",
+      "value": "some 24.6% · full 7.9%",
+      "detail": "Share of the last minute in which some tasks, or all non-idle tasks (full), were stalled waiting for memory. Over 10 s / 5 min: some 31.2% / 18.4%, full 10.5% / 5.6%.",
+      "threshold": "WARN when some \u003e= 20% of the last minute or full \u003e= 5%; pressure never FAILs on its own",
+      "next_step": "Check reclaim and swap activity (vmstat 1) and recent OOM kills; find the largest processes before changing memory limits.",
+      "duration_ms": 0
+    },
+    {
+      "id": "host.io_pressure",
+      "name": "I/O pressure",
+      "category": "Host",
+      "status": "PASS",
+      "value": "some 6.2% · full 2.1%",
+      "detail": "Share of the last minute in which some tasks, or all non-idle tasks (full), were stalled waiting for I/O. Over 10 s / 5 min: some 8.0% / 4.9%, full 2.9% / 1.6%.",
+      "threshold": "WARN when some \u003e= 20% of the last minute or full \u003e= 5%; pressure never FAILs on its own",
+      "next_step": "No action indicated by this check; correlate with application behavior.",
+      "duration_ms": 0
     },
     {
       "id": "host.oom_kills",
@@ -329,7 +374,8 @@
       "value": "—",
       "detail": "Docker inspect failed; check runtime, container name and existing access.",
       "next_step": "Ask the operator to verify the container and existing Docker access. Do not grant privileges solely for this report.",
-      "duration_ms": 5
+      "duration_ms": 5,
+      "reason": "unavailable"
     }
   ]
 }

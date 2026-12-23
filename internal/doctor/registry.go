@@ -8,6 +8,11 @@ const (
 	idMemory      = "host.memory"
 	idSwap        = "host.swap"
 	idLoad        = "host.load"
+
+	idCPUPressure    = "host.cpu_pressure"
+	idMemoryPressure = "host.memory_pressure"
+	idIOPressure     = "host.io_pressure"
+
 	idOOMKills    = "host.oom_kills"
 	idTimeSync    = "host.time_sync"
 	idReboot      = "host.reboot_required"
@@ -28,10 +33,15 @@ const (
 
 // Labels of the built-in checks. Configured checks use the configured label.
 const (
-	labelCPU         = "CPU utilization"
-	labelMemory      = "Memory utilization"
-	labelSwap        = "Swap utilization"
-	labelLoad        = "Load average"
+	labelCPU    = "CPU utilization"
+	labelMemory = "Memory utilization"
+	labelSwap   = "Swap utilization"
+	labelLoad   = "Load average"
+
+	labelCPUPressure    = "CPU pressure"
+	labelMemoryPressure = "Memory pressure"
+	labelIOPressure     = "I/O pressure"
+
 	labelOOMKills    = "OOM kills"
 	labelTimeSync    = "Time synchronization"
 	labelReboot      = "Reboot required"
@@ -62,6 +72,9 @@ var checkTypes = []CheckType{
 	{idMemory, "Host", labelMemory, true, "none", "Used memory, counting reclaimable memory (MemAvailable) as available."},
 	{idSwap, "Host", labelSwap, true, "none", "Used swap space; PASS when no swap is configured."},
 	{idLoad, "Host", labelLoad, true, "none", "1, 5 and 15 minute load averages (informational)."},
+	{idCPUPressure, "Host", labelCPUPressure, true, "none", "Share of the last minute that tasks waited for CPU (pressure stall information)."},
+	{idMemoryPressure, "Host", labelMemoryPressure, true, "none", "Share of the last minute that tasks stalled waiting for memory (pressure stall information)."},
+	{idIOPressure, "Host", labelIOPressure, true, "none", "Share of the last minute that tasks stalled waiting for I/O (pressure stall information)."},
 	{idOOMKills, "Host", labelOOMKills, true, "none", "Processes killed by the kernel out-of-memory killer since boot."},
 	{idTimeSync, "Host", labelTimeSync, true, "none", "Whether a time service keeps the kernel clock synchronized, as timedatectl reports it."},
 	{idReboot, "Host", labelReboot, true, "none", "A distribution reboot-required flag, or a newer installed kernel than the running one."},

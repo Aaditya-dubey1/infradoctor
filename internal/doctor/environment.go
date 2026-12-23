@@ -88,7 +88,9 @@ func containerMarker(p envProbe) string {
 
 func environmentWith(p envProbe) Check {
 	if p.goos != "linux" {
-		return result(environmentLabel, "Host", Unknown, "—", "Container detection requires Linux.")
+		r := result(environmentLabel, "Host", Unknown, "—", "Container detection requires Linux.")
+		r.Reason = reasonUnsupported
+		return r
 	}
 	marker := containerMarker(p)
 	if marker == "" {
@@ -297,6 +299,7 @@ func gatedContainer(ctx context.Context, g *dockerGate, name string, inspect fun
 	if d.Status != Pass {
 		r := result(name, "Container", Unknown, "—", "Not inspected: the Docker daemon check did not confirm that Docker commands reach this host's daemon.")
 		r.NextStep = "Resolve the Docker daemon finding, then rerun this check."
+		r.Reason = reasonDependency
 		return r
 	}
 	return inspect(ctx, name)

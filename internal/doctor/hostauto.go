@@ -61,7 +61,7 @@ func swap(e sysEnv, c Config) Check {
 	}
 	b, err := e.read("proc/meminfo")
 	if err != nil {
-		return result(labelSwap, "Host", Unknown, "—", "Cannot read Linux memory counters.")
+		return unreadable(labelSwap, "Host", err, "Cannot read Linux memory counters.")
 	}
 	total, free, err := swapUsage(string(b))
 	if err != nil {
@@ -135,14 +135,16 @@ func oomKills(e sysEnv) Check {
 	}
 	b, err := e.read("proc/vmstat")
 	if err != nil {
-		return result(labelOOMKills, "Host", Unknown, "—", "Cannot read kernel memory counters.")
+		return unreadable(labelOOMKills, "Host", err, "Cannot read kernel memory counters.")
 	}
 	n, found, err := counterValue(string(b), "oom_kill")
 	if err != nil {
 		return result(labelOOMKills, "Host", Unknown, "—", "Invalid kernel memory counters.")
 	}
 	if !found {
-		return result(labelOOMKills, "Host", Unknown, "—", "This kernel does not count OOM kills (Linux 4.13 or newer is needed).")
+		r := result(labelOOMKills, "Host", Unknown, "—", "This kernel does not count OOM kills (Linux 4.13 or newer is needed).")
+		r.Reason = reasonUnsupported
+		return r
 	}
 	since := "since boot" + uptimePhrase(e)
 	if n == 0 {
@@ -269,7 +271,7 @@ func rebootRequired(e sysEnv) Check {
 	const next = "Plan a reboot in a maintenance window so the updated kernel or libraries load; check which services the update affects first."
 	flagged, err := e.exists("run/reboot-required")
 	if err != nil {
-		return result(labelReboot, "Host", Unknown, "—", "Cannot check the distribution's reboot-required flag.")
+		return unreadable(labelReboot, "Host", err, "Cannot check the distribution's reboot-required flag.")
 	}
 	if flagged {
 		detail := "The distribution flags a pending reboot (/run/reboot-required)."
@@ -289,7 +291,7 @@ func rebootRequired(e sysEnv) Check {
 	}
 	installed, err := installedKernels(e)
 	if err != nil {
-		return result(labelReboot, "Host", Unknown, "—", "Cannot list installed kernels in /lib/modules.")
+		return unreadable(labelReboot, "Host", err, "Cannot list installed kernels in /lib/modules.")
 	}
 	if v := newerKernel(running, installed); v != "" {
 		r := result(labelReboot, "Host", Warn, "required", fmt.Sprintf("Kernel %s is installed but %s is running; the newer kernel loads only after a reboot.", v, running))
@@ -355,7 +357,7 @@ func kernelTaint(e sysEnv) Check {
 	}
 	b, err := e.read("proc/sys/kernel/tainted")
 	if err != nil {
-		return result(labelTaint, "Host", Unknown, "—", "Cannot read the kernel taint state.")
+		return unreadable(labelTaint, "Host", err, "Cannot read the kernel taint state.")
 	}
 	v, err := strconv.ParseUint(strings.TrimSpace(string(b)), 10, 64)
 	if err != nil {
@@ -412,7 +414,7 @@ func fileHandles(e sysEnv, c Config) Check {
 	}
 	b, err := e.read("proc/sys/fs/file-nr")
 	if err != nil {
-		return result(labelFileHandles, "Host", Unknown, "—", "Cannot read system file-handle counters.")
+		return unreadable(labelFileHandles, "Host", err, "Cannot read system file-handle counters.")
 	}
 	used, max, err := fileNr(string(b))
 	if err != nil {
@@ -439,7 +441,7 @@ func conntrack(e sysEnv, c Config) Check {
 		return result(labelConntrack, "Network", Pass, "not loaded", "Netfilter connection tracking is not active in this network namespace, so there is no table to fill.")
 	}
 	if errC != nil || errM != nil {
-		return result(labelConntrack, "Network", Unknown, "—", "Cannot read connection-tracking counters.")
+		return unreadable(labelConntrack, "Network", errors.Join(errC, errM), "Cannot read connection-tracking counters.")
 	}
 	count, err1 := strconv.ParseUint(strings.TrimSpace(string(cb)), 10, 64)
 	max, err2 := strconv.ParseUint(strings.TrimSpace(string(mb)), 10, 64)

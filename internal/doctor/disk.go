@@ -54,6 +54,7 @@ func fsUnavailable(ctx context.Context, name string, err error) Check {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		r := result(name, "Storage", Unknown, "—", stalledFSDetail)
 		r.NextStep = stalledFSNextStep
+		r.Reason = reasonTimeout
 		r.interrupted = true
 		return r
 	case ctx.Err() != nil:
@@ -61,9 +62,11 @@ func fsUnavailable(ctx context.Context, name string, err error) Check {
 	case errors.Is(err, errInternal):
 		return internalError(name, "Storage")
 	case errors.Is(err, errFSUnsupported):
-		return result(name, "Storage", Unknown, "—", "Local filesystem checks require Linux.")
+		r := result(name, "Storage", Unknown, "—", "Local filesystem checks require Linux.")
+		r.Reason = reasonUnsupported
+		return r
 	default:
-		return result(name, "Storage", Unknown, "—", unknownFSDetail)
+		return unreadable(name, "Storage", err, unknownFSDetail)
 	}
 }
 
