@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"text/tabwriter"
 	"time"
 
 	"github.com/Aaditya-dubey1/infradoctor/internal/doctor"
@@ -29,6 +30,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	demo := fs.Bool("demo", false, "use synthetic fixture, never contact any endpoint")
 	policy := fs.String("fail-on", "none", "none, fail, or warn (warn includes UNKNOWN)")
 	showVersion := fs.Bool("version", false, "print build and report schema versions; run no checks")
+	listChecks := fs.Bool("list-checks", false, "list every check with its ID; run no checks")
 	checkConfig := fs.Bool("check-config", false, "validate configuration only; run no checks")
 	redact := fs.Bool("redact", false, "replace hostname and configured labels in report")
 	runTimeout := fs.Duration("run-timeout", 0, "optional overall cancellation deadline, e.g. 30s")
@@ -39,12 +41,18 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 64
 	}
 	files := *out != "" || *htmlOut != "" || *jsonOut != ""
-	if fs.NArg() != 0 || (*format != "text" && *format != "json" && *format != "html") || (*policy != "none" && *policy != "fail" && *policy != "warn") || *runTimeout < 0 || *runTimeout > time.Hour || (*demo && (*config != "" || *checkConfig)) || (*checkConfig && (files || *redact)) || (*showVersion && fs.NFlag() != 1) || samePath(*out, *htmlOut, *jsonOut) {
+	if fs.NArg() != 0 || (*format != "text" && *format != "json" && *format != "html") || (*policy != "none" && *policy != "fail" && *policy != "warn") || *runTimeout < 0 || *runTimeout > time.Hour || (*demo && (*config != "" || *checkConfig)) || (*checkConfig && (files || *redact)) || (*showVersion && fs.NFlag() != 1) || (*listChecks && fs.NFlag() != 1) || samePath(*out, *htmlOut, *jsonOut) {
 		fmt.Fprintln(stderr, "Invalid arguments. Run infradoctor -h.")
 		return 64
 	}
 	if *showVersion {
 		if _, err := fmt.Fprintf(stdout, "InfraDoctor %s | report schema %s\n", version, doctor.SchemaVersion); err != nil {
+			return 74
+		}
+		return 0
+	}
+	if *listChecks {
+		if err := writeCheckList(stdout); err != nil {
 			return 74
 		}
 		return 0
@@ -144,6 +152,28 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	return report.ExitCode(*policy)
+}
+
+// writeCheckList prints the check registry: what runs automatically (and can
+// be disabled by ID) and what runs per configured item.
+func writeCheckList(w io.Writer) error {
+	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(tw, "ID\tCATEGORY\tRUNS\tNEEDS\tDESCRIPTION")
+	for _, t := range doctor.CheckTypes() {
+		runs := "per configured item"
+		switch {
+		case t.Automatic:
+			runs = "automatic"
+		case t.Label != "":
+			runs = "with containers"
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", t.ID, t.Category, runs, t.Privileges, t.Summary)
+	}
+	if err := tw.Flush(); err != nil {
+		return err
+	}
+	_, err := fmt.Fprintln(w, "\nAutomatic checks can be skipped with the configuration's \"disable\" list. NEEDS \"none\" means the check runs without root.")
+	return err
 }
 
 type output struct {

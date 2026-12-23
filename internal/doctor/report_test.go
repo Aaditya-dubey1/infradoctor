@@ -20,21 +20,31 @@ func TestReportSchemaAndRedaction(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.Host = "private-host"
-	r.Checks[4].Name = "/private/mount"
-	r.Checks[6].Name = "private-database"
+	mount, database, units := checkIndex(t, r, idCapacity), checkIndex(t, r, idTCP), checkIndex(t, r, idFailedUnits)
+	r.Checks[mount].Name = "/private/mount"
+	r.Checks[database].Name = "private-database"
+	r.Checks[units].Items = []string{"private-unit.service"}
 	safe := RedactLabels(r)
-	if r.Host != "private-host" || r.Checks[4].Name != "/private/mount" {
+	if r.Host != "private-host" || r.Checks[mount].Name != "/private/mount" || len(r.Checks[units].Items) != 1 {
 		t.Fatal("redaction mutated original report")
 	}
-	if !safe.Redacted || !safe.Demo || safe.Counts()[Fail] != 1 {
+	if !safe.Redacted || !safe.Demo || safe.Counts()[Fail] != 1 || safe.Counts()[Warn] != 4 {
 		t.Fatalf("redaction changed findings: %+v", safe)
+	}
+	for i, c := range safe.Checks {
+		if c.ID != r.Checks[i].ID || c.Items != nil {
+			t.Errorf("redacted check %d kept items or lost its ID: %+v", i, c)
+		}
+		if builtInLabel(r.Checks[i].Name) && c.Name != r.Checks[i].Name {
+			t.Errorf("redaction renamed built-in check %q to %q", r.Checks[i].Name, c.Name)
+		}
 	}
 	for _, format := range []string{"text", "json", "html"} {
 		var b bytes.Buffer
 		if err := WriteReport(&b, safe, format); err != nil {
 			t.Fatal(err)
 		}
-		for _, secret := range []string{"private-host", "/private/mount", "private-database"} {
+		for _, secret := range []string{"private-host", "/private/mount", "private-database", "private-unit.service"} {
 			if strings.Contains(b.String(), secret) {
 				t.Errorf("%s leaked %q", format, secret)
 			}

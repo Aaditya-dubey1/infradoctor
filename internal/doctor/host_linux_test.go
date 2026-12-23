@@ -16,17 +16,25 @@ func TestLinuxHostSmoke(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Execution environment, CPU, memory, load, plus capacity and inodes for
-	// the default mount.
-	if len(r.Checks) != 6 {
-		t.Fatalf("default check count: %d", len(r.Checks))
+	// Every automatic check, plus capacity and inodes for the default mount.
+	automatic := 0
+	for _, ct := range CheckTypes() {
+		if ct.Automatic {
+			automatic++
+		}
 	}
+	if len(r.Checks) != automatic+2 {
+		t.Fatalf("default check count: %d, want %d", len(r.Checks), automatic+2)
+	}
+	// These sources can be legitimately absent: no /etc/fstab or systemd in a
+	// container, no oom_kill counter before Linux 4.13.
+	mayBeUnknown := map[string]bool{idReadOnly: true, idFailedUnits: true, idOOMKills: true}
 	for _, c := range r.Checks {
-		if c.Status == Unknown {
+		if c.Status == Unknown && !mayBeUnknown[c.ID] {
 			t.Errorf("default Linux counters unavailable: %+v", c)
 		}
-		if c.NextStep == "" || c.Detail == "" {
-			t.Errorf("missing interpretation: %+v", c)
+		if c.ID == "" || c.NextStep == "" || c.Detail == "" {
+			t.Errorf("missing ID or interpretation: %+v", c)
 		}
 	}
 	if r.DurationMS < 1 || r.CapturedAt.Location() != time.UTC {

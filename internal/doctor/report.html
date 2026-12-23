@@ -82,6 +82,8 @@ td .value{white-space:nowrap}
 td .meter{min-width:110px}
 .dur{display:block;font-size:12px;color:var(--ink-2)}
 td .threshold{display:block;margin-top:6px;font-size:12px}
+.items{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--ink-2)}.items li{margin:2px 0}.items code{font-size:12px;overflow-wrap:anywhere}
+tbody th .cid{display:block;margin-top:2px;font:400 11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink-2)}
 .next-cell{min-width:200px;color:var(--ink-2)}
 footer{margin-top:28px;font-size:13px;color:var(--ink-2)}
 .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 14px;padding:16px 20px}
@@ -131,6 +133,7 @@ footer{margin-top:28px;font-size:13px;color:var(--ink-2)}
 <h3>{{.Name}}</h3>
 {{if ne .Value "—"}}<div class="obs"><span class="value">{{.Value}}</span>{{template "meter" .}}</div>{{end}}
 <p class="detail">{{.Detail}}</p>
+{{with .Items}}<ul class="items">{{range .}}<li><code>{{.}}</code></li>{{end}}</ul>{{end}}
 {{if .Threshold}}<p class="threshold">{{.Threshold}}</p>{{end}}
 <p class="next"><span>Next step</span>{{.NextStep}}</p>
 </article>
@@ -148,10 +151,10 @@ footer{margin-top:28px;font-size:13px;color:var(--ink-2)}
 <div class="table-wrap card"><table>
 <thead><tr><th scope="col">Check</th><th scope="col">Status</th><th scope="col">Observed</th><th scope="col">Interpretation</th><th scope="col">Next step</th></tr></thead>
 <tbody>{{range .Checks}}<tr data-status="{{.Status}}">
-<th scope="row" data-label="Check"><span class="name">{{.Name}}</span><span class="cat">{{.Category}}</span></th>
+<th scope="row" data-label="Check"><span class="name">{{.Name}}</span><span class="cat">{{.Category}}</span>{{with .ID}}<span class="cid">{{.}}</span>{{end}}</th>
 <td data-label="Status">{{template "badge" .Status}}</td>
 <td data-label="Observed"><span class="value">{{.Value}}</span>{{template "meter" .}}<span class="dur">{{.DurationMS}} ms</span></td>
-<td data-label="Interpretation">{{.Detail}}{{if .Threshold}}<span class="threshold">{{.Threshold}}</span>{{end}}</td>
+<td data-label="Interpretation">{{.Detail}}{{with .Items}}<ul class="items">{{range .}}<li><code>{{.}}</code></li>{{end}}</ul>{{end}}{{if .Threshold}}<span class="threshold">{{.Threshold}}</span>{{end}}</td>
 <td data-label="Next step" class="next-cell">{{.NextStep}}</td>
 </tr>{{end}}</tbody>
 </table></div>

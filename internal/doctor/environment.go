@@ -261,6 +261,11 @@ func (g *dockerGate) wait(ctx context.Context) (Check, error) {
 		g.done = make(chan struct{})
 		go func() {
 			defer close(g.done)
+			defer func() {
+				if recover() != nil {
+					g.result = internalError(dockerDaemonLabel, "Container")
+				}
+			}()
 			c, cancel := context.WithTimeout(g.parent, g.timeout)
 			defer cancel()
 			g.result = g.check(c)

@@ -118,10 +118,10 @@ func TestTCPCheck(t *testing.T) {
 }
 func TestDemoReportAndEscaping(t *testing.T) {
 	r, e := DemoReport()
-	if e != nil || !r.Demo || len(r.Checks) != 15 {
+	if e != nil || !r.Demo || len(r.Checks) != 25 {
 		t.Fatalf("%+v %v", r, e)
 	}
-	if r.Counts()[Fail] != 1 || r.ExitCode("fail") != 2 || r.ExitCode("none") != 0 {
+	if r.Counts()[Fail] != 1 || r.Counts()[Warn] != 4 || r.ExitCode("fail") != 2 || r.ExitCode("none") != 0 {
 		t.Fatal("unexpected status counts")
 	}
 	r.Host = "<script>alert(1)</script>"
