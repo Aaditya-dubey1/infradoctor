@@ -23,6 +23,7 @@ fuzz:
 	go test -run '^$$' -fuzz '^FuzzParseConfig$$' -fuzztime 20s ./internal/doctor
 	go test -run '^$$' -fuzz '^FuzzHostParsers$$' -fuzztime 20s ./internal/doctor
 	go test -run '^$$' -fuzz '^FuzzStorageArithmetic$$' -fuzztime 10s ./internal/doctor
+	go test -run '^$$' -fuzz '^FuzzAutomaticParsers$$' -fuzztime 20s ./internal/doctor
 
 # Static Linux binaries and checksums, as the release workflow builds them.
 build:

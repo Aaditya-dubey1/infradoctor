@@ -1,6 +1,6 @@
 # Configuration reference
 
-`--check-config` validates without executing diagnostics. An omitted config uses defaults. An object overrides only supplied fields; use `[]` to disable an optional group. The four host checks (execution environment, CPU, memory and load) always remain enabled.
+`--check-config` validates without executing diagnostics. An omitted config uses defaults. An object overrides only supplied fields; use `[]` to disable an optional group. The automatic checks run unless their IDs are listed in `disable`; run `infradoctor --list-checks` for the IDs.
 
 | Field | Default | Accepted values |
 | --- | --- | --- |
@@ -14,8 +14,9 @@
 | `http` | Empty | Objects with `name` and `target` |
 | `services` | Empty | Explicit systemd unit names |
 | `containers` | Empty | Explicit Docker container names/IDs |
+| `disable` | Empty | Distinct IDs of automatic checks to skip, such as `"service.failed_units"`. Configured checks (`storage.capacity`, `network.tcp` and so on) are removed by removing their targets instead |
 
-Configuration is at most 1 MiB and contains at most 200 configured targets plus four host checks. Each mount generates two results (capacity and inodes); every other configured target generates one, and configuring any container adds one `Docker daemon` result, so 200 mounts produce 404 results. Labels are globally unique, including the reserved labels `Execution environment`, `CPU utilization`, `Memory utilization`, `Load average`, `Docker daemon` and each generated `Inodes /path` label. Other than mount-derived labels, labels are at most 128 UTF-8 bytes. Labels cannot be empty, contain control characters or have surrounding whitespace. Service/container names cannot start with `-` or contain spaces, path separators, or wildcard characters.
+Configuration is at most 1 MiB and contains at most 200 configured targets in addition to the automatic checks. Each mount generates two results (capacity and inodes); every other configured target generates one, and configuring any container adds one `Docker daemon` result, so 200 mounts produce 414 results with all 14 automatic checks. Labels are globally unique and cannot reuse a built-in check's label (`Execution environment`, `CPU utilization`, `Memory utilization`, `Swap utilization`, `Load average`, `OOM kills`, `Time synchronization`, `Reboot required`, `Kernel taint`, `File handles`, `Read-only filesystems`, `Software RAID`, `Connection tracking`, `Failed units`, `Docker daemon`) or a generated `Inodes /path` label. Other than mount-derived labels, labels are at most 128 UTF-8 bytes. Labels cannot be empty, contain control characters or have surrounding whitespace. Service/container names cannot start with `-` or contain spaces, path separators, or wildcard characters.
 
 JSON must be one object. Keys are case sensitive and lowercase. Unknown fields, duplicate keys (including escaped equivalents), `null` anywhere, extra JSON values, malformed values and invalid field types are rejected before diagnostics run. Nested structures are limited to 16 levels.
 
@@ -33,8 +34,17 @@ HTTP targets require `http://` or `https://`, a valid host, and a port in 1-6553
   "tcp": [{"name": "Local application TCP", "target": "127.0.0.1:8080"}],
   "http": [{"name": "Local application readiness", "target": "http://127.0.0.1:8080/health"}],
   "services": [],
-  "containers": []
+  "containers": [],
+  "disable": []
 }
 ```
+
+A host that runs no systemd-managed workloads, or whose failed units are known and accepted, can skip that check while keeping the rest:
+
+```json
+{"disable": ["service.failed_units"]}
+```
+
+Disabling hides a source of evidence. Prefer fixing or resetting a known failed unit, so that a new failure is still reported.
 
 The example assumes a listener you have started and authorized locally. Validation checks syntax and bounds; it does not resolve DNS, verify mount existence, contact endpoints or establish runtime permissions.

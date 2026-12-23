@@ -74,13 +74,13 @@ func memoryPercent(in string) (float64, error) {
 func memory(c Config) Check {
 	b, err := os.ReadFile("/proc/meminfo")
 	if err != nil {
-		return result("Memory utilization", "Host", Unknown, "—", "Cannot read Linux memory counters.")
+		return result(labelMemory, "Host", Unknown, "—", "Cannot read Linux memory counters.")
 	}
 	p, err := memoryPercent(string(b))
 	if err != nil {
-		return result("Memory utilization", "Host", Unknown, "—", "Memory counters unavailable or invalid.")
+		return result(labelMemory, "Host", Unknown, "—", "Memory counters unavailable or invalid.")
 	}
-	return utilization("Memory utilization", "Host", p, c, "Used memory based on MemAvailable, including reclaimable memory as available.")
+	return utilization(labelMemory, "Host", p, c, "Used memory based on MemAvailable, including reclaimable memory as available.")
 }
 
 func cpuCounters(in string) (total, idle uint64, err error) {
@@ -113,7 +113,7 @@ func cpuPercent(a, i, z, j uint64) (float64, error) {
 }
 
 func cpu(ctx context.Context, c Config) Check {
-	name := "CPU utilization"
+	name := labelCPU
 	b, err := os.ReadFile("/proc/stat")
 	if err != nil {
 		return result(name, "Host", Unknown, "—", "Cannot read Linux CPU counters.")
@@ -161,11 +161,11 @@ func loadValues(in string) (string, error) {
 func load() Check {
 	b, err := os.ReadFile("/proc/loadavg")
 	if err != nil {
-		return result("Load average", "Host", Unknown, "—", "Linux load average unavailable.")
+		return result(labelLoad, "Host", Unknown, "—", "Linux load average unavailable.")
 	}
 	v, err := loadValues(string(b))
 	if err != nil {
-		return result("Load average", "Host", Unknown, "—", "Invalid load average.")
+		return result(labelLoad, "Host", Unknown, "—", "Invalid load average.")
 	}
-	return result("Load average", "Host", Pass, v, fmt.Sprintf("1 / 5 / 15 min load; %d logical CPUs. PASS means counters were read; no load threshold is applied.", runtime.NumCPU()))
+	return result(labelLoad, "Host", Pass, v, fmt.Sprintf("1 / 5 / 15 min load; %d logical CPUs. PASS means counters were read; no load threshold is applied.", runtime.NumCPU()))
 }

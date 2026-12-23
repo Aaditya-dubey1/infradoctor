@@ -10,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
 
-InfraDoctor checks a Linux server's CPU, memory, load, disk capacity and inodes, plus the TCP ports, HTTP endpoints (with TLS-expiry warnings), systemd units and Docker containers you configure. It explains every result with the threshold applied and a safe next step, and writes it as text, versioned JSON or a self-contained HTML report.
+With no configuration, InfraDoctor checks a Linux server's CPU, memory, swap, load, disk capacity and inodes, OOM kills, clock synchronization, pending reboots, kernel faults, file handles, read-only remounts, software RAID, connection tracking and failed systemd units. Add the TCP ports, HTTP endpoints (with TLS-expiry warnings), systemd units and Docker containers you care about. It explains every result with the threshold applied and a safe next step, and writes it as text, versioned JSON or a self-contained HTML report.
 
 [![InfraDoctor HTML report (synthetic demo data)](examples/demo-desktop.png)](https://aaditya-dubey1.github.io/infradoctor/)
 
@@ -20,11 +20,12 @@ InfraDoctor checks a Linux server's CPU, memory, load, disk capacity and inodes,
 
 ## Features
 
+- **Useful before you configure anything.** 14 automatic checks need no root and no config file; `--list-checks` shows each one with its stable ID, and any of them can be disabled.
 - **Read-only and dependency-free.** Pure Go standard library; a single static binary for amd64 and arm64. It never restarts, cleans up or escalates privileges.
 - **Honest statuses.** PASS / WARN / FAIL / UNKNOWN, where UNKNOWN is never reported as healthy: a missing unit, denied socket or stalled mount is UNKNOWN with the reason.
 - **Built for pipelines.** `--fail-on` exit codes, a versioned JSON schema, and HTML plus JSON from one capture.
 - **Knows where it is running.** It warns when it runs inside a container, and refuses to report containers from a Docker daemon on another machine.
-- **Safe to share.** `--redact` replaces the hostname and configured labels; reports contain no endpoints or raw runtime errors.
+- **Safe to share.** `--redact` replaces the hostname and configured labels and drops discovered names; reports contain no endpoints or raw runtime errors.
 - **Accessible report.** Priority findings first, threshold meters, script-free status filters, light/dark/print styles, and status shown by icon and text, never color alone.
 
 ## How it differs
@@ -61,7 +62,8 @@ go install github.com/Aaditya-dubey1/infradoctor/cmd/infradoctor@latest
 ## Quick start
 
 ```sh
-infradoctor                                        # default host checks, text output
+infradoctor                                        # automatic checks, text output
+infradoctor --list-checks                          # every check and its ID; runs no checks
 infradoctor --demo --html-out demo.html            # synthetic report; runs no checks
 infradoctor --config config.json --check-config    # validate a configuration only
 infradoctor --config config.json --html-out report.html --json-out report.json
@@ -74,17 +76,22 @@ $ infradoctor --demo --fail-on warn
 InfraDoctor | demo-node-01 | 2026-12-21T05:30:00Z
 DEMO — synthetic results, not an actual audit
 Failures detected. Review findings and unknown checks before deciding on action.
-Capture: 263 ms | PASS 11 | WARN 2 | FAIL 1 | UNKNOWN 1
+Capture: 263 ms | PASS 19 | WARN 4 | FAIL 1 | UNKNOWN 1
 PASS    Host         CPU utilization          18.4% — 250 ms CPU sample; iowait is idle, guest time is not counted twice. …
   Threshold: WARN >= 80%; FAIL >= 95%
 WARN    Host         Memory utilization       83.2% — Used memory based on MemAvailable, including reclaimable memory as available.
   Threshold: WARN >= 80%; FAIL >= 95%
   Next: Review memory trends and workload demand before changing resource limits.
+WARN    Host         OOM kills                2 — 2 processes killed by the kernel out-of-memory killer since boot (up 12 days).
+  Next: Find which processes were killed in the kernel log (journalctl -k | grep -i 'out of memory'), then review …
 FAIL    Storage      /var/lib                 97.1% — Used / (used + available) capacity; reserved blocks excluded from denominator. …
   Threshold: WARN >= 80%; FAIL >= 95%
   Next: Review df and identify growing data or logs. Agree on retention or capacity changes before deleting anything.
 WARN    HTTP         Public website           200 · 41 ms — … TLS certificate chain expires in 9 days (2026-12-30).
   Next: Renew the TLS certificate before it expires and confirm automated renewal; do not disable certificate verification.
+WARN    Service      Failed units             1 failed — systemd reports 1 unit(s) in the failed state. …
+  Found: backup-nightly.service
+  Next: Review each unit with systemctl status and journalctl -u; run systemctl reset-failed only after the cause is understood.
 UNKNOWN Container    worker                   — — Docker inspect failed; check runtime, container name and existing access.
   Next: Ask the operator to verify the container and existing Docker access. Do not grant privileges solely for this report.
 $ echo $?
@@ -131,7 +138,8 @@ strict JSON config -> ordered jobs -> bounded worker pool (1-32) -> results in c
 - **Bounded concurrency with deterministic output.** A fixed worker pool runs every check under its own deadline; results keep configuration order regardless of completion order.
 - **Cancellation that keeps evidence.** SIGINT/SIGTERM or `--run-timeout` marks unfinished checks UNKNOWN but keeps completed observations. A second signal restores default termination.
 - **No hangs on stalled mounts.** `statfs` can block in the kernel on a dead NFS server and ignores cancellation, so each mount is probed once in its own goroutine. The checks stop waiting at their deadline, and the abandoned call costs one goroutine until the process exits.
-- **Isolated failures.** A panicking check becomes UNKNOWN without the panic value; subprocess output is capped at 16 KiB and stderr is discarded.
+- **Isolated failures.** A panicking check, including one inside a background probe, becomes UNKNOWN without the panic value; subprocess output is capped at 16 KiB and stderr is discarded.
+- **Tested without a Linux box.** Automatic checks read the system through an injected filesystem, clock and command runner, so every source is tested with healthy, failing, malformed and permission-denied fixtures on any OS.
 - **Precise state mapping.** systemd uses `systemctl show`, because `is-active` reports a mistyped unit as "inactive". Docker containers are inspected only after the daemon is confirmed to be local.
 
 Full behavior of each check, flag and limit: [docs/REFERENCE.md](docs/REFERENCE.md).
@@ -143,12 +151,12 @@ Full behavior of each check, flag and limit: [docs/REFERENCE.md](docs/REFERENCE.
 | systemd distributions (Ubuntu, Debian, RHEL, Rocky, Alma, Amazon Linux) on amd64/arm64 | Supported; static binaries also run on Alpine and other musl systems |
 | VMs and cloud instances | Supported; readings describe the VM |
 | NFS/CIFS mounts | Supported; a stalled mount is UNKNOWN at its deadline |
-| No systemd (OpenRC, Devuan, WSL without systemd) | Service checks report UNKNOWN; everything else works |
+| No systemd (OpenRC, Devuan, WSL without systemd) | Service checks report UNKNOWN; everything else works (disable `service.failed_units` to drop that result) |
 | Inside a container | Reported as WARN: CPU and memory would describe the whole host, not the container |
 | Docker Engine on the same host | Supported; a remote `DOCKER_HOST` or Docker context is WARN and containers are not inspected |
 | Podman, containerd, CRI-O, Kubernetes nodes | Not supported for container checks (Docker CLI only) |
 
-Kernels older than 3.14 lack `MemAvailable`, so memory reports UNKNOWN. Other architectures can be built from source.
+Kernels older than 3.14 lack `MemAvailable`, so memory reports UNKNOWN; kernels older than 4.13 do not count OOM kills. Other architectures can be built from source.
 
 ## Development
 
@@ -161,13 +169,13 @@ make build     # static Linux amd64/arm64 binaries with SHA256SUMS in dist/
 
 CI runs tests on Linux and Windows with the latest Go and with Go 1.22, plus race detection, fuzzing, `govulncheck` and a host smoke run. Pushing a `v*` tag runs the tests again, then publishes the Linux binaries with checksums, build-provenance attestations and the tag's CHANGELOG section as release notes. Every push to `main` redeploys the live demo. Workflow actions are pinned to commit SHAs and kept current by Dependabot.
 
-**Status:** v0.1.1 (the v0.1.0 program with attested release binaries). Linux behavior, including the race tests, is verified on Ubuntu 22.04. Docker container health states are unit-tested but not yet verified against live containers. See [docs/VALIDATION.md](docs/VALIDATION.md) for the evidence and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for open items.
+**Status:** v0.1.1 (the v0.1.0 program with attested release binaries). The ten automatic checks from swap to failed units, check IDs, `--list-checks` and `disable` are on `main` and not yet released; see the [CHANGELOG](CHANGELOG.md). Linux behavior, including the race tests, is verified on Ubuntu 22.04. Docker container health states are unit-tested but not yet verified against live containers. See [docs/VALIDATION.md](docs/VALIDATION.md) for the evidence and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for open items.
 
 ## Documentation
 
 - [docs/REFERENCE.md](docs/REFERENCE.md): every check, flag, exit code and design limit
 - [docs/CONFIGURATION.md](docs/CONFIGURATION.md): configuration fields and validation rules
-- [docs/REPORT_SCHEMA.md](docs/REPORT_SCHEMA.md): JSON report contract (schema 1.1)
+- [docs/REPORT_SCHEMA.md](docs/REPORT_SCHEMA.md): JSON report contract (schema 1.2)
 - [docs/VALIDATION.md](docs/VALIDATION.md): what was tested, where, and with what results
 - [CHANGELOG.md](CHANGELOG.md)
 - [SECURITY.md](SECURITY.md): reporting vulnerabilities and verifying release binaries

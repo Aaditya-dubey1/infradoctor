@@ -1,5 +1,36 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Ten automatic checks** that need no configuration and no root. Each has healthy, failing, malformed and permission-denied fixture tests:
+  - **Host:**
+    - swap utilization;
+    - OOM kills since boot (`/proc/vmstat`; WARN when any occurred);
+    - time synchronization (the kernel flag `timedatectl` reports);
+    - reboot required (distribution flag or a newer installed kernel of the same flavor);
+    - kernel taint (WARN for flags that record an oops, warning, soft lockup, bad page or machine check);
+    - system-wide file handles.
+  - **Storage:**
+    - filesystems configured read-write in `/etc/fstab` but mounted read-only (FAIL; judged on mount and superblock flags, so an ext4 `errors=remount-ro` remount is caught);
+    - software RAID (FAIL when an md array is degraded or inactive, WARN while it resynchronizes).
+  - **Network:** connection-tracking table usage.
+  - **Service:** failed systemd units (WARN, listing the units).
+- **Stable check IDs** such as `host.memory` and `storage.raid`, shown in every report and listed by `infradoctor --list-checks` with the access each check needs.
+- **`disable` configuration field** to skip automatic checks by ID.
+- **Report schema 1.2**, additive: every check has an `id`, and automatic checks list the names they found in `items` (at most 20). Text and HTML reports show them; `--redact` removes them.
+
+### Changed
+
+- The default run produces 16 results instead of 6. Results counted or matched by name should be matched by `id` instead.
+- The new built-in labels (for example `Failed units`) are reserved, so a configured check can no longer use them.
+- A new FAIL from the read-only or RAID check can change the exit code of an existing `--fail-on` setup. Both report established faults; disable them by ID if needed.
+
+### Fixed
+
+- A panic inside a background filesystem probe or the shared Docker daemon check now becomes UNKNOWN for the dependent results instead of ending the process.
+
 ## [0.1.1] - 2026-12-22
 
 Release-tooling and documentation release. The program's checks, flags and reports are unchanged from v0.1.0.

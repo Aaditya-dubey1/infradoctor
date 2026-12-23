@@ -8,6 +8,7 @@ import (
 	"io"
 	"math"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -37,14 +38,25 @@ func RedactLabels(r Report) Report {
 	counts := map[string]int{}
 	for i := range r.Checks {
 		c := &r.Checks[i]
-		// Host checks and the Docker daemon check have fixed built-in labels.
-		if c.Category != "Host" && c.Name != dockerDaemonLabel {
+		// Discovered names (failed units, mount points, arrays) can be private.
+		c.Items = nil
+		if !keepsLabel(*c) {
 			counts[c.Category]++
 			c.Name = fmt.Sprintf("%s check %d", c.Category, counts[c.Category])
 		}
 	}
 	r.finalize()
 	return r
+}
+
+// keepsLabel reports whether a check has a fixed built-in label that reveals
+// nothing configured. Reports without IDs (schema 1.1) fall back to the rule
+// of that version: Host checks and the Docker daemon keep their labels.
+func keepsLabel(c Check) bool {
+	if t, ok := checkType(c.ID); ok {
+		return t.Label != ""
+	}
+	return c.Category == "Host" || c.Name == dockerDaemonLabel
 }
 
 type verdict struct {
@@ -119,6 +131,11 @@ func WriteReport(w io.Writer, r Report, format string) error {
 		for _, c := range r.Checks {
 			if _, err := fmt.Fprintf(w, "%-7s %-12s %-24s %s — %s [%d ms]\n", c.Status, c.Category, c.Name, c.Value, c.Detail, c.DurationMS); err != nil {
 				return err
+			}
+			if len(c.Items) > 0 {
+				if _, err := fmt.Fprintf(w, "  Found: %s\n", strings.Join(c.Items, ", ")); err != nil {
+					return err
+				}
 			}
 			if c.Threshold != "" {
 				if _, err := fmt.Fprintf(w, "  Threshold: %s\n", c.Threshold); err != nil {

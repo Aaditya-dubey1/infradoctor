@@ -10,7 +10,7 @@ const (
 	Warn          Status = "WARN"
 	Fail          Status = "FAIL"
 	Unknown       Status = "UNKNOWN"
-	SchemaVersion        = "1.1"
+	SchemaVersion        = "1.2"
 )
 
 // Measure is the machine-readable form of a utilization observation.
@@ -22,6 +22,9 @@ type Measure struct {
 }
 
 type Check struct {
+	// ID names the check type (see CheckTypes). Checks created from configured
+	// items share an ID; ID and Name together identify one result.
+	ID         string   `json:"id"`
 	Name       string   `json:"name"`
 	Category   string   `json:"category"`
 	Status     Status   `json:"status"`
@@ -31,6 +34,9 @@ type Check struct {
 	Threshold  string   `json:"threshold,omitempty"`
 	NextStep   string   `json:"next_step"`
 	DurationMS int64    `json:"duration_ms"`
+	// Items lists what an automatic check found, such as failed unit names.
+	// Redaction removes it, because discovered names can be private.
+	Items []string `json:"items,omitempty"`
 
 	// interrupted marks a result produced because the check's context ended,
 	// rather than a completed observation. It is never serialized.

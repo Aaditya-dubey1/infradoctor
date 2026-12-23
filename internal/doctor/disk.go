@@ -32,6 +32,11 @@ func (p *fsProbe) wait(ctx context.Context) (fsStats, error) {
 		p.done = make(chan struct{})
 		go func() {
 			defer close(p.done)
+			defer func() {
+				if recover() != nil {
+					p.st, p.err = fsStats{}, errInternal
+				}
+			}()
 			p.st, p.err = p.stat(p.mount)
 		}()
 	})
@@ -53,6 +58,8 @@ func fsUnavailable(ctx context.Context, name string, err error) Check {
 		return r
 	case ctx.Err() != nil:
 		return canceled(name, "Storage", ctx.Err())
+	case errors.Is(err, errInternal):
+		return internalError(name, "Storage")
 	case errors.Is(err, errFSUnsupported):
 		return result(name, "Storage", Unknown, "—", "Local filesystem checks require Linux.")
 	default:

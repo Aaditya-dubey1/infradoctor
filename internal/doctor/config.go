@@ -32,6 +32,17 @@ type Config struct {
 	HTTP           []Endpoint `json:"http"`
 	Services       []string   `json:"services"`
 	Containers     []string   `json:"containers"`
+	// Disable lists IDs of automatic checks to skip; see CheckTypes.
+	Disable []string `json:"disable"`
+}
+
+func (c Config) disabled(id string) bool {
+	for _, d := range c.Disable {
+		if d == id {
+			return true
+		}
+	}
+	return false
 }
 
 func DefaultConfig() Config {
@@ -183,9 +194,16 @@ func (c Config) Validate() error {
 	if len(c.Mounts)+len(c.TCP)+len(c.HTTP)+len(c.Services)+len(c.Containers) > 200 {
 		return errors.New("maximum 200 configured checks, in addition to the built-in host checks")
 	}
-	labels := map[string]bool{"CPU utilization": true, "Memory utilization": true, "Load average": true, environmentLabel: true, dockerDaemonLabel: true}
+	seenDisable := map[string]bool{}
+	for _, id := range c.Disable {
+		if t, ok := checkType(id); !ok || !t.Automatic || seenDisable[id] {
+			return errors.New("disable must list distinct IDs of automatic checks; run infradoctor --list-checks")
+		}
+		seenDisable[id] = true
+	}
+	labels := map[string]bool{}
 	claim := func(name string, limit int) error {
-		if !validLabel(name, limit) || labels[name] {
+		if !validLabel(name, limit) || labels[name] || builtInLabel(name) {
 			return errors.New("check labels must be unique, non-empty, bounded and contain no control characters or surrounding whitespace")
 		}
 		labels[name] = true

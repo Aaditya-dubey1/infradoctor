@@ -48,6 +48,26 @@ func TestCLIArguments(t *testing.T) {
 	}
 }
 
+func TestListChecks(t *testing.T) {
+	var out, stderr bytes.Buffer
+	if code := run([]string{"--list-checks"}, &out, &stderr); code != 0 {
+		t.Fatalf("code=%d err=%s", code, stderr.String())
+	}
+	for _, want := range []string{"ID", "host.cpu", "storage.raid", "service.failed_units", "container.state", "docker group", "disable"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("check list lacks %q:\n%s", want, out.String())
+		}
+	}
+	for _, args := range [][]string{{"--list-checks", "--demo"}, {"--list-checks", "--format", "json"}, {"--list-checks", "--check-config"}} {
+		if code := run(args, &out, &stderr); code != 64 {
+			t.Errorf("%v: code=%d", args, code)
+		}
+	}
+	if code := run([]string{"--list-checks"}, brokenWriter{}, &stderr); code != 74 {
+		t.Errorf("broken output: code=%d", code)
+	}
+}
+
 func TestConfigOnlyDoesNotRunChecks(t *testing.T) {
 	var hits atomic.Int32
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hits.Add(1) }))
@@ -134,8 +154,8 @@ func TestOutputFailure(t *testing.T) {
 func TestRunDeadlineIsUnknown(t *testing.T) {
 	var out, stderr bytes.Buffer
 	code := run([]string{"--run-timeout", "1ns", "--redact", "--format", "json", "--fail-on", "warn"}, &out, &stderr)
-	// Execution environment, CPU, memory, load, plus capacity and inodes for /.
-	if code != 1 || !strings.Contains(out.String(), `"UNKNOWN": 6`) {
+	// The 14 automatic checks, plus capacity and inodes for /.
+	if code != 1 || !strings.Contains(out.String(), `"UNKNOWN": 16`) {
 		t.Fatalf("deadline code=%d out=%s err=%s", code, out.String(), stderr.String())
 	}
 }

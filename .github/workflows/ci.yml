@@ -61,6 +61,7 @@ jobs:
           go test -run '^$' -fuzz '^FuzzParseConfig$' -fuzztime 20s ./internal/doctor
           go test -run '^$' -fuzz '^FuzzHostParsers$' -fuzztime 20s ./internal/doctor
           go test -run '^$' -fuzz '^FuzzStorageArithmetic$' -fuzztime 10s ./internal/doctor
+          go test -run '^$' -fuzz '^FuzzAutomaticParsers$' -fuzztime 20s ./internal/doctor
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: synthetic-demo-${{ runner.os }}-go${{ matrix.go }}
