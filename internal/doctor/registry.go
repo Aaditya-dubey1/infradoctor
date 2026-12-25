@@ -30,6 +30,7 @@ const (
 	idUnit        = "service.unit"
 	idDocker      = "container.daemon"
 	idContainer   = "container.state"
+	idInventory   = "container.inventory"
 )
 
 // Labels of the built-in checks. Configured checks use the configured label.
@@ -53,6 +54,7 @@ const (
 	labelRAID        = "Software RAID"
 	labelConntrack   = "Connection tracking"
 	labelFailedUnits = "Failed units"
+	labelContainers  = "Docker containers"
 )
 
 // CheckType describes one kind of check. Automatic checks run on every
@@ -94,6 +96,7 @@ var checkTypes = []CheckType{
 	{idUnit, "Service", "", false, "none", "State of each configured systemd unit."},
 	{idDocker, "Container", dockerDaemonLabel, false, "docker group", "Whether Docker commands reach this host's daemon; added when containers are configured."},
 	{idContainer, "Container", "", false, "docker group", "State and health of each configured Docker container."},
+	{idInventory, "Container", labelContainers, true, "docker group", "Every other container of this host's Docker daemon that is restarting, dead, OOM-killed, unhealthy or exited with an error."},
 }
 
 // CheckTypes returns the registry: every check InfraDoctor can run.

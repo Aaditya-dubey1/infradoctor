@@ -10,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
 
-With no configuration, InfraDoctor checks a Linux server's CPU, memory, swap, load, CPU/memory/I/O pressure stalls, capacity and inodes of every local filesystem, OOM kills, clock synchronization, pending reboots, kernel faults, file handles, read-only remounts, software RAID, connection tracking and failed systemd units. Add the TCP ports, HTTP endpoints (with TLS-expiry warnings), systemd units and Docker containers you care about. It tells you where to start, explains every result with the threshold applied and a safe next step, and writes it as text, versioned JSON or a self-contained HTML report.
+With no configuration, InfraDoctor checks a Linux server's CPU, memory, swap, load, CPU/memory/I/O pressure stalls, capacity and inodes of every local filesystem, OOM kills, clock synchronization, pending reboots, kernel faults, file handles, read-only remounts, software RAID, connection tracking, failed systemd units and crash-looping, unhealthy or OOM-killed Docker containers. Add the TCP ports, HTTP endpoints (with TLS-expiry warnings), systemd units and Docker containers you care about. It tells you where to start, explains every result with the threshold applied and a safe next step, and writes it as text, versioned JSON or a self-contained HTML report.
 
 [![InfraDoctor HTML report (synthetic demo data)](examples/demo-desktop.png)](https://aaditya-dubey1.github.io/infradoctor/)
 
@@ -21,7 +21,7 @@ With no configuration, InfraDoctor checks a Linux server's CPU, memory, swap, lo
 ## Features
 
 - **Tells you where to start.** The report opens with the area to investigate first (storage, memory, services and so on), its evidence, and what could not be checked and why.
-- **Useful before you configure anything.** 18 automatic checks need no root and no config file; `--list-checks` shows each one with its stable ID, and any of them can be disabled.
+- **Useful before you configure anything.** 19 automatic checks need no root and no config file; `--list-checks` shows each one with its stable ID, and any of them can be disabled.
 - **Read-only and dependency-free.** Pure Go standard library; a single static binary for amd64 and arm64. It never restarts, cleans up or escalates privileges.
 - **Honest statuses.** PASS / WARN / FAIL / UNKNOWN, where UNKNOWN is never reported as healthy: a missing unit, denied socket or stalled mount is UNKNOWN with the reason.
 - **Built for pipelines.** `--fail-on` exit codes, a versioned JSON schema, and HTML plus JSON from one capture.
@@ -77,11 +77,11 @@ $ infradoctor --demo --fail-on warn
 InfraDoctor | demo-node-01 | 2026-12-21T05:30:00Z
 DEMO — synthetic results, not an actual audit
 Failures detected. Review findings and unknown checks before deciding on action.
-Capture: 263 ms | PASS 22 | WARN 5 | FAIL 1 | UNKNOWN 1
+Capture: 263 ms | PASS 23 | WARN 5 | FAIL 1 | UNKNOWN 1
 Start here: 1 failure in storage. Next, 3 warnings in memory; then 2 more findings in 2 other areas.
   Evidence: FAIL /var/lib: 97.1%
   Uncertainty: Not established elsewhere: worker (source unavailable or unexpected).
-Coverage: 28 of 29 checks established a state; 1 not established: 1 source unavailable or unexpected.
+Coverage: 29 of 30 checks established a state; 1 not established: 1 source unavailable or unexpected.
 PASS    Host         CPU utilization          18.4% — 250 ms CPU sample; iowait is idle, guest time is not counted twice. …
   Threshold: WARN >= 80%; FAIL >= 95%
 WARN    Host         Memory utilization       83.2% — Used memory based on MemAvailable, including reclaimable memory as available.

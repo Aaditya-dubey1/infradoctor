@@ -3,9 +3,11 @@ package doctor
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/netip"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -101,12 +103,14 @@ func environmentWith(p envProbe) Check {
 	return r
 }
 
-func dockerDaemon(ctx context.Context) Check {
+// liveDockerEnv reads the process environment and files that decide the
+// Docker CLI's target.
+func liveDockerEnv() dockerEnv {
 	host, err := os.Hostname()
 	if err != nil {
 		host = ""
 	}
-	return dockerDaemonWithRunner(ctx, dockerEnv{localHost: host, getenv: os.Getenv, readFile: os.ReadFile}, runCommand)
+	return dockerEnv{localHost: host, getenv: os.Getenv, readFile: os.ReadFile}
 }
 
 // dockerEnv abstracts what decides the Docker CLI's target.
@@ -226,6 +230,11 @@ func dockerDaemonWithRunner(ctx context.Context, e dockerEnv, run commandRunner)
 	b, err := run(ctx, "docker", "info", "--format", "{{.Name}}")
 	if ctx.Err() != nil {
 		return interrupted(dockerDaemonLabel, "Container", ctx.Err())
+	}
+	if errors.Is(err, exec.ErrNotFound) {
+		r := unknown("The docker command is not installed.")
+		r.Reason = reasonUnsupported
+		return r
 	}
 	if err != nil {
 		return unknown("Docker daemon could not be queried; container results cannot be attributed to a host.")

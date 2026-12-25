@@ -6,7 +6,7 @@
 
 - **Start here:** every report with a finding opens with the area to investigate first, such as storage or memory. It gives the evidence, the next area and what the report could not establish. It is derived only from the results, with no guessed causes.
 - **Coverage:** every UNKNOWN result now says why: access denied, not supported on this system, timed out, blocked by another check, source unavailable, run canceled or internal error. Reports count them in a coverage section.
-- **Fourteen automatic checks** that need no configuration and no root. Each has healthy, failing, malformed and permission-denied fixture tests:
+- **Fifteen automatic checks** that need no configuration and no root. Each has healthy, failing, malformed and permission-denied fixture tests:
   - **Host:**
     - CPU, memory and I/O pressure from pressure stall information (PSI, Linux 4.20+). It catches contention that utilization hides, with WARN at 20% "some" or 5% "full" over the last minute. Kernels without PSI give UNKNOWN, never zeros;
     - swap utilization;
@@ -21,13 +21,14 @@
     - software RAID (FAIL when an md array is degraded or inactive, WARN while it resynchronizes).
   - **Network:** connection-tracking table usage.
   - **Service:** failed systemd units (WARN, listing the units).
+  - **Container:** every Docker container on this host that is restarting, dead, OOM-killed, unhealthy or exited with an error code (WARN, listing the containers). Containers are listed only after the Docker daemon is confirmed to be this host's; without Docker the result is PASS "not installed".
 - **Stable check IDs** such as `host.memory` and `storage.raid`, shown in every report and listed by `infradoctor --list-checks` with the access each check needs.
 - **`disable` configuration field** to skip automatic checks by ID.
 - **Report schema 1.2**, additive: every check has an `id`, and automatic checks list the names they found in `items` (at most 20). Text and HTML reports show them; `--redact` removes them. UNKNOWN results carry a `reason`, and reports add `unknown_reasons` and `focus`.
 
 ### Changed
 
-- The default run produces 20 results instead of 6. Results counted or matched by name should be matched by `id` instead.
+- The default run produces 21 results instead of 6. Results counted or matched by name should be matched by `id` instead.
 - Outside Linux, CPU, memory and load now say they require Linux instead of reporting an unreadable source.
 - The new built-in labels (for example `Failed units`) are reserved, so a configured check can no longer use them.
 - A new FAIL from the read-only or RAID check can change the exit code of an existing `--fail-on` setup. Both report established faults; disable them by ID if needed.

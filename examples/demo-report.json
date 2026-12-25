@@ -8,7 +8,7 @@
   "summary": "Failures detected. Review findings and unknown checks before deciding on action.",
   "status_counts": {
     "FAIL": 1,
-    "PASS": 22,
+    "PASS": 23,
     "UNKNOWN": 1,
     "WARN": 5
   },
@@ -392,6 +392,17 @@
       "next_step": "Ask the operator to verify the container and existing Docker access. Do not grant privileges solely for this report.",
       "duration_ms": 5,
       "reason": "unavailable"
+    },
+    {
+      "id": "container.inventory",
+      "name": "Docker containers",
+      "category": "Container",
+      "status": "PASS",
+      "value": "4 running, 1 stopped",
+      "detail": "None of the 5 Docker containers outside the configured containers is restarting, dead, OOM-killed, unhealthy or exited with an error code.",
+      "threshold": "WARN when a container is restarting, dead, OOM-killed, unhealthy or exited with an error code; exits from stop signals (130, 137, 143) are not counted",
+      "next_step": "No action indicated by this check; correlate with application behavior.",
+      "duration_ms": 38
     }
   ]
 }

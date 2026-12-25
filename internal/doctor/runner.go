@@ -142,13 +142,18 @@ func plan(ctx context.Context, c Config, e sysEnv) []job {
 	for _, s := range c.Services {
 		configured(idUnit, s, func(ctx context.Context) Check { return service(ctx, s) })
 	}
+	// One Docker daemon check is shared by configured containers and the
+	// inventory; its own result is reported only when containers are configured.
+	gate := &dockerGate{parent: ctx, timeout: time.Duration(c.TimeoutSeconds) * time.Second, check: func(ctx context.Context) Check {
+		return dockerDaemonWithRunner(ctx, liveDockerEnv(), e.run)
+	}}
 	if len(c.Containers) > 0 {
-		gate := &dockerGate{parent: ctx, timeout: time.Duration(c.TimeoutSeconds) * time.Second, check: dockerDaemon}
 		configured(idDocker, dockerDaemonLabel, func(ctx context.Context) Check { return gatedDaemon(ctx, gate) })
 		for _, s := range c.Containers {
 			configured(idContainer, s, func(ctx context.Context) Check { return gatedContainer(ctx, gate, s, container) })
 		}
 	}
+	builtin(idInventory, func(ctx context.Context) Check { return dockerInventory(ctx, gate, e.run, c.Containers) })
 	return jobs
 }
 

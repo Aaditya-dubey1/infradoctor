@@ -31,7 +31,7 @@ var focusAreas = []struct {
 	{"System limits", "system limits", []string{idFileHandles, idConntrack}},
 	{"Time", "time synchronization", []string{idTimeSync}},
 	{"Services", "services", []string{idFailedUnits, idUnit}},
-	{"Containers", "containers", []string{idDocker, idContainer}},
+	{"Containers", "containers", []string{idDocker, idContainer, idInventory}},
 	{"Endpoints", "endpoints", []string{idTCP, idHTTP}},
 	{"Environment", "the execution environment", []string{idEnvironment}},
 }
