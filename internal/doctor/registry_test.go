@@ -63,7 +63,8 @@ func fixtureEnv(files map[string]string) sysEnv {
 		run: func(context.Context, string, ...string) ([]byte, error) {
 			return nil, errors.New("fixture has no commands")
 		},
-		clock: func() (clockState, error) { return clockState{}, errClockUnsupported },
+		clock:  func() (clockState, error) { return clockState{}, errClockUnsupported },
+		statfs: func(string) (fsStats, error) { return fsStats{}, errors.New("fixture has no filesystems") },
 	}
 }
 

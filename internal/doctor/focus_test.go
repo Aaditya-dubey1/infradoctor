@@ -203,12 +203,12 @@ func TestFocusAndCoverageRendering(t *testing.T) {
 	if err := WriteReport(&html, r, "html"); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Start here: 1 failure in storage. Next, 3 warnings in memory; then 2 more findings in 2 other areas.", "Evidence: FAIL /var/lib: 97.1%", "Uncertainty: Not established elsewhere: worker", "Coverage: 27 of 28 checks established a state", "Not established: source unavailable or unexpected"} {
+	for _, want := range []string{"Start here: 1 failure in storage. Next, 3 warnings in memory; then 2 more findings in 2 other areas.", "Evidence: FAIL /var/lib: 97.1%", "Uncertainty: Not established elsewhere: worker", "Coverage: 28 of 29 checks established a state", "Not established: source unavailable or unexpected"} {
 		if !strings.Contains(text.String(), want) {
 			t.Errorf("text report lacks %q", want)
 		}
 	}
-	for _, want := range []string{"Start here · Storage", "1 failure in storage.", "27 of 28 checks established a state", "1 · source unavailable or unexpected"} {
+	for _, want := range []string{"Start here · Storage", "1 failure in storage.", "28 of 29 checks established a state", "1 · source unavailable or unexpected"} {
 		if !strings.Contains(html.String(), want) {
 			t.Errorf("HTML report lacks %q", want)
 		}

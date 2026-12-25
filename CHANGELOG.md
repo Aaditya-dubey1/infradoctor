@@ -6,7 +6,7 @@
 
 - **Start here:** every report with a finding opens with the area to investigate first, such as storage or memory. It gives the evidence, the next area and what the report could not establish. It is derived only from the results, with no guessed causes.
 - **Coverage:** every UNKNOWN result now says why: access denied, not supported on this system, timed out, blocked by another check, source unavailable, run canceled or internal error. Reports count them in a coverage section.
-- **Thirteen automatic checks** that need no configuration and no root. Each has healthy, failing, malformed and permission-denied fixture tests:
+- **Fourteen automatic checks** that need no configuration and no root. Each has healthy, failing, malformed and permission-denied fixture tests:
   - **Host:**
     - CPU, memory and I/O pressure from pressure stall information (PSI, Linux 4.20+). It catches contention that utilization hides, with WARN at 20% "some" or 5% "full" over the last minute. Kernels without PSI give UNKNOWN, never zeros;
     - swap utilization;
@@ -16,6 +16,7 @@
     - kernel taint (WARN for flags that record an oops, warning, soft lockup, bad page or machine check);
     - system-wide file handles.
   - **Storage:**
+    - every local filesystem besides the configured mounts, found in the mount table: capacity and inodes, with the paths listed. Network, FUSE, autofs, overlay, squashfs and pseudo filesystems are skipped, so the check never triggers an automount or waits on a remote server; bind mounts are counted once;
     - filesystems configured read-write in `/etc/fstab` but mounted read-only (FAIL; judged on mount and superblock flags, so an ext4 `errors=remount-ro` remount is caught);
     - software RAID (FAIL when an md array is degraded or inactive, WARN while it resynchronizes).
   - **Network:** connection-tracking table usage.
@@ -26,10 +27,12 @@
 
 ### Changed
 
-- The default run produces 19 results instead of 6. Results counted or matched by name should be matched by `id` instead.
+- The default run produces 20 results instead of 6. Results counted or matched by name should be matched by `id` instead.
 - Outside Linux, CPU, memory and load now say they require Linux instead of reporting an unreadable source.
 - The new built-in labels (for example `Failed units`) are reserved, so a configured check can no longer use them.
 - A new FAIL from the read-only or RAID check can change the exit code of an existing `--fail-on` setup. Both report established faults; disable them by ID if needed.
+
+- At most two `statfs` calls are in flight per run, so many stalled mounts can no longer pile up blocked threads; filesystems waiting behind them are UNKNOWN with reason `timeout`.
 
 ### Fixed
 

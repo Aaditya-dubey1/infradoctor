@@ -8,7 +8,7 @@
   "summary": "Failures detected. Review findings and unknown checks before deciding on action.",
   "status_counts": {
     "FAIL": 1,
-    "PASS": 21,
+    "PASS": 22,
     "UNKNOWN": 1,
     "WARN": 5
   },
@@ -253,6 +253,22 @@
       "threshold": "WARN \u003e= 80%; FAIL \u003e= 95%",
       "next_step": "No action indicated by this check; correlate with application behavior.",
       "duration_ms": 0
+    },
+    {
+      "id": "storage.local_filesystems",
+      "name": "Local filesystems",
+      "category": "Storage",
+      "status": "PASS",
+      "value": "3 checked, fullest 31.4%",
+      "detail": "All 3 local filesystems outside the configured mounts are below the warning threshold for capacity and inodes.",
+      "threshold": "WARN \u003e= 80%; FAIL \u003e= 95%, capacity or inodes, per filesystem",
+      "next_step": "No action indicated by this check; correlate with application behavior.",
+      "duration_ms": 1,
+      "items": [
+        "/boot: 31.4% used, inodes 0.4%",
+        "/boot/efi: 1.2% used, inodes n/a",
+        "/run: 0.3% used, inodes 0.1%"
+      ]
     },
     {
       "id": "storage.read_only",

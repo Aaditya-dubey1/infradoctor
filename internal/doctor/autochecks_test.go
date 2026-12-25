@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -60,6 +61,7 @@ func TestAutomaticChecksRequireLinux(t *testing.T) {
 		swap(e, c), oomKills(e), timeSync(e), rebootRequired(e), kernelTaint(e), fileHandles(e, c),
 		conntrack(e, c), readOnlyMounts(e), softwareRAID(e), failedUnits(context.Background(), e),
 		pressure(e, idCPUPressure), pressure(e, idMemoryPressure), pressure(e, idIOPressure),
+		localFilesystems(context.Background(), e, c, nil),
 	} {
 		if r.Status != Unknown || !strings.Contains(r.Detail, "requires Linux") || r.Reason != reasonUnsupported {
 			t.Errorf("%s on Windows: %+v", r.Name, r)
@@ -369,6 +371,17 @@ func FuzzAutomaticParsers(f *testing.F) {
 		_ = unescapeMount(s)
 		if m, err := mountStates(s); err == nil && len(m) == 0 {
 			t.Fatalf("empty mount table accepted: %q", s)
+		}
+		if entries, err := parseMountInfo(s); err == nil {
+			points, more := discoverLocalFS(entries, []string{"/"})
+			if len(points) > maxLocalFS || more < 0 || !sort.StringsAreSorted(points) {
+				t.Fatalf("discovery unbounded or unsorted: %q", s)
+			}
+			for _, p := range points {
+				if !strings.HasPrefix(p, "/") || skippedPoint(p) {
+					t.Fatalf("discovered %q: %q", p, s)
+				}
+			}
 		}
 		if mounts, err := fstabReadWrite(s); err == nil {
 			for _, mp := range mounts {

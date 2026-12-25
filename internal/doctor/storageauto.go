@@ -39,15 +39,22 @@ func hasOption(options, name string) bool {
 	return false
 }
 
-// mountStates parses /proc/self/mountinfo into mount point -> mounted
-// read-only. When mounts are stacked, the later (top) mount wins.
+// mountEntry is one line of /proc/self/mountinfo.
+type mountEntry struct {
+	dev    string // major:minor of the mounted filesystem
+	point  string // mount point, unescaped
+	fsType string
+	ro     bool
+}
+
+// parseMountInfo reads /proc/self/mountinfo in mount order.
 //
 // A mount is read-only when either its per-mount options or its superblock
 // options say ro. Both are needed: when ext4 remounts itself read-only after
 // an error (errors=remount-ro) only the superblock becomes read-only, and the
 // per-mount field still shows rw.
-func mountStates(in string) (map[string]bool, error) {
-	m := map[string]bool{}
+func parseMountInfo(in string) ([]mountEntry, error) {
+	var out []mountEntry
 	for _, line := range strings.Split(in, "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
@@ -64,10 +71,29 @@ func mountStates(in string) (map[string]bool, error) {
 		if len(f) < 10 || sep < 0 || len(f) < sep+4 || !strings.HasPrefix(f[4], "/") {
 			return nil, errors.New("invalid mountinfo line")
 		}
-		m[unescapeMount(f[4])] = hasOption(f[5], "ro") || hasOption(f[sep+3], "ro")
+		out = append(out, mountEntry{
+			dev:    f[2],
+			point:  unescapeMount(f[4]),
+			fsType: f[sep+1],
+			ro:     hasOption(f[5], "ro") || hasOption(f[sep+3], "ro"),
+		})
 	}
-	if len(m) == 0 {
+	if len(out) == 0 {
 		return nil, errors.New("no mounts")
+	}
+	return out, nil
+}
+
+// mountStates maps each mount point to whether it is mounted read-only. When
+// mounts are stacked, the later (top) mount wins.
+func mountStates(in string) (map[string]bool, error) {
+	entries, err := parseMountInfo(in)
+	if err != nil {
+		return nil, err
+	}
+	m := map[string]bool{}
+	for _, e := range entries {
+		m[e.point] = e.ro
 	}
 	return m, nil
 }
