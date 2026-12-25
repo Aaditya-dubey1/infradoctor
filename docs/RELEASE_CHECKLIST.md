@@ -17,7 +17,7 @@ Cross-compiling Linux binaries is not evidence of Linux runtime correctness. Do 
 - [x] Performance within budget (p95 under 3 s, peak memory under 50 MiB): 414 ms p95 for a default run, 45.9 MiB worst peak including the `docker` command.
 - [x] The merged `main` (7f26417) has the same tree as the last verified commit (4de08d2).
 - [x] Tested revision, limitations and environment recorded in the v0.2.0 section of `CHANGELOG.md`, which is also the release notes.
-- [ ] Tag v0.2.0, let the release workflow publish it, and check the downloaded assets against SHA256SUMS and their attestation.
+- [x] Tagged and published v0.2.0 (release workflow run 51741684917, commit cfdc69f). The downloaded assets matched SHA256SUMS, and one build-provenance attestation, built from `refs/tags/v0.2.0` at cfdc69f, covers both binaries' digests. The published amd64 binary reported `v0.2.0`, schema 1.2, on the Ubuntu 22.04 host, and all 21 default checks established a state.
 
 ## v0.1.0 (2026-12-22)
 
