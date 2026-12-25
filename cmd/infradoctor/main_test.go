@@ -154,8 +154,8 @@ func TestOutputFailure(t *testing.T) {
 func TestRunDeadlineIsUnknown(t *testing.T) {
 	var out, stderr bytes.Buffer
 	code := run([]string{"--run-timeout", "1ns", "--redact", "--format", "json", "--fail-on", "warn"}, &out, &stderr)
-	// The 18 automatic checks, plus capacity and inodes for /.
-	if code != 1 || !strings.Contains(out.String(), `"UNKNOWN": 20`) {
+	// The 19 automatic checks, plus capacity and inodes for /.
+	if code != 1 || !strings.Contains(out.String(), `"UNKNOWN": 21`) {
 		t.Fatalf("deadline code=%d out=%s err=%s", code, out.String(), stderr.String())
 	}
 }

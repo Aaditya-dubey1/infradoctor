@@ -360,8 +360,10 @@ func TestCollectAddsDockerDaemonOnlyForContainers(t *testing.T) {
 	if r, err = Collect(context.Background(), c); err != nil {
 		t.Fatal(err)
 	}
+	// The daemon and configured containers come before the inventory, which
+	// shares the daemon check and is always last.
 	n := len(r.Checks)
-	if n < 2 || r.Checks[n-2].Name != dockerDaemonLabel || r.Checks[n-1].Name != "app" {
+	if n < 3 || r.Checks[n-3].Name != dockerDaemonLabel || r.Checks[n-2].Name != "app" || r.Checks[n-1].ID != idInventory {
 		t.Fatalf("container checks: %+v", r.Checks)
 	}
 }

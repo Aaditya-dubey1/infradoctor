@@ -132,7 +132,7 @@ footer{margin-top:28px;font-size:13px;color:var(--ink-2)}
 <div class="tile card" data-status="FAIL"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-FAIL"/></svg><b>1</b><span>Failed</span></div>
 <div class="tile card" data-status="WARN"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-WARN"/></svg><b>5</b><span>Warnings</span></div>
 <div class="tile card" data-status="UNKNOWN"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-UNKNOWN"/></svg><b>1</b><span>Unknown</span></div>
-<div class="tile card" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg><b>22</b><span>Passed</span></div>
+<div class="tile card" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg><b>23</b><span>Passed</span></div>
 </section>
 <section class="focus card" data-status="FAIL" aria-labelledby="focus-title">
 <div class="focus-head"><span class="badge" data-status="FAIL"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-FAIL"/></svg>FAIL</span><h2 id="focus-title">Start here · Storage</h2></div>
@@ -210,18 +210,18 @@ footer{margin-top:28px;font-size:13px;color:var(--ink-2)}
 </section>
 <section class="block" aria-labelledby="coverage-title">
 <div class="block-head"><div><h2 id="coverage-title">Coverage</h2><p>What this report could not establish, grouped by cause.</p></div></div>
-<div class="coverage card"><p>28 of 29 checks established a state; 1 not established: 1 source unavailable or unexpected.</p>
+<div class="coverage card"><p>29 of 30 checks established a state; 1 not established: 1 source unavailable or unexpected.</p>
 <dl><dt>1 · source unavailable or unexpected</dt><dd>worker</dd></dl>
 </div>
 </section>
 <section class="block results" aria-labelledby="results-title">
-<div class="block-head"><div><h2 id="results-title">All checks</h2><p>29 checks in configuration order.</p></div>
+<div class="block-head"><div><h2 id="results-title">All checks</h2><p>30 checks in configuration order.</p></div>
 <fieldset class="filters"><legend class="sr">Show checks by status</legend>
-<input type="radio" name="show" id="show-all" checked><label for="show-all">All <b>29</b></label>
+<input type="radio" name="show" id="show-all" checked><label for="show-all">All <b>30</b></label>
 <input type="radio" name="show" id="show-FAIL"><label for="show-FAIL">Failed <b>1</b></label>
 <input type="radio" name="show" id="show-WARN"><label for="show-WARN">Warning <b>5</b></label>
 <input type="radio" name="show" id="show-UNKNOWN"><label for="show-UNKNOWN">Unknown <b>1</b></label>
-<input type="radio" name="show" id="show-PASS"><label for="show-PASS">Passed <b>22</b></label>
+<input type="radio" name="show" id="show-PASS"><label for="show-PASS">Passed <b>23</b></label>
 </fieldset></div>
 <div class="table-wrap card"><table>
 <thead><tr><th scope="col">Check</th><th scope="col">Status</th><th scope="col">Observed</th><th scope="col">Interpretation</th><th scope="col">Next step</th></tr></thead>
@@ -399,6 +399,12 @@ footer{margin-top:28px;font-size:13px;color:var(--ink-2)}
 <td data-label="Observed"><span class="value">—</span><span class="dur">5 ms</span></td>
 <td data-label="Interpretation">Docker inspect failed; check runtime, container name and existing access.<span class="reason">Not established: source unavailable or unexpected</span></td>
 <td data-label="Next step" class="next-cell">Ask the operator to verify the container and existing Docker access. Do not grant privileges solely for this report.</td>
+</tr><tr data-status="PASS">
+<th scope="row" data-label="Check"><span class="name">Docker containers</span><span class="cat">Container</span><span class="cid">container.inventory</span></th>
+<td data-label="Status"><span class="badge" data-status="PASS"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-PASS"/></svg>PASS</span></td>
+<td data-label="Observed"><span class="value">4 running, 1 stopped</span><span class="dur">38 ms</span></td>
+<td data-label="Interpretation">None of the 5 Docker containers outside the configured containers is restarting, dead, OOM-killed, unhealthy or exited with an error code.<span class="threshold">WARN when a container is restarting, dead, OOM-killed, unhealthy or exited with an error code; exits from stop signals (130, 137, 143) are not counted</span></td>
+<td data-label="Next step" class="next-cell">No action indicated by this check; correlate with application behavior.</td>
 </tr></tbody>
 </table></div>
 </section>
@@ -406,7 +412,7 @@ footer{margin-top:28px;font-size:13px;color:var(--ink-2)}
 <dl class="meta card">
 <div><dt>Captured</dt><dd>21 Dec 2026 · 05:30 UTC</dd></div>
 <div><dt>Capture duration</dt><dd>263 ms</dd></div>
-<div><dt>Checks</dt><dd>29</dd></div>
+<div><dt>Checks</dt><dd>30</dd></div>
 <div><dt>Report schema</dt><dd>1.2</dd></div>
 <div><dt>Data</dt><dd>Synthetic demo</dd></div>
 </dl>

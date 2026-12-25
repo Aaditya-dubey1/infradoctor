@@ -357,7 +357,7 @@ func TestFailedUnits(t *testing.T) {
 }
 
 func FuzzAutomaticParsers(f *testing.F) {
-	for _, seed := range []string{fstabFixture, mdHealthy, mountinfoLine(1, "/", "rw", "ro"), "SwapTotal: 10 kB\nSwapFree: 5 kB", "oom_kill 3", "1024 0 102400", `/mnt/a\040b`, "nginx.service loaded failed failed X", psiIdle} {
+	for _, seed := range []string{fstabFixture, mdHealthy, mountinfoLine(1, "/", "rw", "ro"), "SwapTotal: 10 kB\nSwapFree: 5 kB", "oom_kill 3", "1024 0 102400", `/mnt/a\040b`, "nginx.service loaded failed failed X", psiIdle, "/web|restarting|1|true|3|none|always\n/db|running|0|false|0|healthy|unless-stopped", "0123456789ab\nfedcba987654"} {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
@@ -408,6 +408,20 @@ func FuzzAutomaticParsers(f *testing.F) {
 			for _, v := range []float64{some.avg10, some.avg60, some.avg300, full.avg10, full.avg60, full.avg300} {
 				if v < 0 || v > 100 || v != v {
 					t.Fatalf("pressure average %v out of range: %q", v, s)
+				}
+			}
+		}
+		if cs, ok := parseInventory(s); ok {
+			for _, c := range cs {
+				if !validContainerName(c.name) || c.restarts < 0 || strings.ContainsAny(c.finding(), "|\n") {
+					t.Fatalf("invalid container accepted: %q", s)
+				}
+			}
+		}
+		if ids, ok := parseContainerIDs(s); ok {
+			for _, id := range ids {
+				if !validContainerID(id) {
+					t.Fatalf("invalid container ID %q: %q", id, s)
 				}
 			}
 		}

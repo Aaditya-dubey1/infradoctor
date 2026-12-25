@@ -8,7 +8,7 @@ Every check has a stable ID, shown in reports and by `infradoctor --list-checks`
 
 ### Automatic checks
 
-These run on every collection with no configuration and need no privileges: they read procfs and system files any user can read, query the kernel clock read-only, and run `systemctl` to list failed units. They need Linux; elsewhere they report UNKNOWN, never PASS.
+These run on every collection with no configuration and need no privileges: they read procfs and system files any user can read, query the kernel clock read-only, run `systemctl` to list failed units, and run `docker` to list containers. The container inventory uses whatever Docker access the user already has; without it the result is UNKNOWN. The others need Linux; elsewhere they report UNKNOWN, never PASS.
 
 | ID | Check | Meaning and limits |
 | --- | --- | --- |
@@ -30,8 +30,9 @@ These run on every collection with no configuration and need no privileges: they
 | `storage.raid` | Software RAID | Linux md arrays from `/proc/mdstat`: FAIL when an array is degraded or inactive (including while it recovers onto a replacement disk), WARN while it resynchronizes or reshapes, PASS otherwise. A scheduled consistency check is not a finding. Hardware RAID controllers are not inspected |
 | `network.conntrack` | Connection tracking | Netfilter table usage (`nf_conntrack_count` / `nf_conntrack_max`), judged by the utilization thresholds; a full table drops new connections. PASS "not loaded" when connection tracking is not active in this network namespace |
 | `service.failed_units` | Failed units | `systemctl list-units --state=failed`. WARN, not FAIL, because whether a failed unit matters depends on the host's purpose; configure a unit under `services` to make it a FAIL when it is not running. UNKNOWN when systemd is unavailable |
+| `container.inventory` | Docker containers | Every container of this host's Docker daemon that is not configured by name, from `docker ps --all` and `docker inspect`. WARN when a container is restarting, dead, OOM-killed, running with an unhealthy probe, or exited with an error code; exits from stop signals (130 SIGINT, 137 SIGKILL, 143 SIGTERM) and created or paused containers are not findings. WARN, not FAIL, for the same reason as failed units; configure a container under `containers` to make it a FAIL when it is not running. Containers are listed only after the Docker daemon check confirms a local daemon reporting this host's name; otherwise UNKNOWN. PASS "not installed" without a `docker` command. At most 200 containers are inspected per run |
 
-Discovered names (failed units, mount points, RAID arrays) are listed in the result's `items`, at most 20 per check. Redaction removes them.
+Discovered names (failed units, mount points, RAID arrays, containers) are listed in the result's `items`, at most 20 per check. Redaction removes them.
 
 Pressure checks need Linux 4.20 or newer built with `CONFIG_PSI`. Some distributions, such as RHEL 8, ship it disabled; boot with `psi=1` to enable it. Without PSI the three checks are UNKNOWN with reason `unsupported`, never zeros. Pressure is evaluated on the one-minute average shown in the value and never FAILs on its own: stalls describe contention, not a fault. The 10-second and 5-minute averages in the detail show whether it is rising or easing.
 
@@ -47,7 +48,7 @@ Pressure checks need Linux 4.20 or newer built with `CONFIG_PSI`. Some distribut
 | `container.daemon` | Docker daemon | Added when containers are configured. PASS requires both a local Docker target (Unix socket, named pipe or loopback TCP, whether set by default, `DOCKER_HOST` or the active Docker context) and a daemon reporting this host's hostname. A network target is WARN even when the hostnames match. Containers are inspected only after this check passes; otherwise they are UNKNOWN "not inspected". Neither the endpoint nor the daemon's name is recorded |
 | `container.state` | Docker | Explicit container runtime state and existing health probe; running without a probe does not establish application health |
 
-The 18 automatic checks run unless disabled. The default mount is `/`, with separate capacity and inode observations, giving 20 default results; every other local filesystem is covered by `storage.local_filesystems`. Configure a mount to give it its own capacity and inode results. Network, service and container checks are opt-in. systemd and Docker require their existing CLIs and existing permissions; do not grant new privileges for a report. A missing unit is UNKNOWN; masked units and load errors are FAIL. Unavailable runtime, uncertain object existence or inspection access produces UNKNOWN.
+The 19 automatic checks run unless disabled. The default mount is `/`, with separate capacity and inode observations, giving 21 default results; every other local filesystem is covered by `storage.local_filesystems`. Configure a mount to give it its own capacity and inode results. Network, service and container checks are opt-in. systemd and Docker require their existing CLIs and existing permissions; do not grant new privileges for a report. A missing unit is UNKNOWN; masked units and load errors are FAIL. Unavailable runtime, uncertain object existence or inspection access produces UNKNOWN.
 
 Statuses are **PASS**, **WARN**, **FAIL**, and **UNKNOWN**. Unknown is never a claim of health. Resource thresholds default to WARN at 80% and FAIL at 95%; agree on thresholds appropriate to the workload. Status is judged on the displayed one-decimal value, so a reading shown as 80.0% is WARN.
 
@@ -62,7 +63,7 @@ Every report with a finding opens with **Start here**. Checks are grouped into a
 - **System limits:** file handles and connection tracking.
 - **Time:** time synchronization.
 - **Services:** failed units and configured units.
-- **Containers:** the Docker daemon and containers.
+- **Containers:** the Docker daemon, configured containers and the container inventory.
 - **Endpoints:** TCP and HTTP.
 - **Environment:** the execution environment.
 
@@ -110,7 +111,7 @@ Cancellation marks unfinished/in-flight checks UNKNOWN, retaining completed obse
 
 ## Design limits
 
-Workers are bounded to 1-32; at most 200 configured targets supplement the 18 automatic checks. Each mount produces capacity and inode results, and configured containers add one Docker daemon check, so the maximum is 418 results. Per-check deadlines are 1-60 seconds. Subprocess stdout retention is capped at 16 KiB; raw stderr is discarded.
+Workers are bounded to 1-32; at most 200 configured targets supplement the 19 automatic checks. Each mount produces capacity and inode results, and configured containers add one Docker daemon check, so the maximum is 419 results. Per-check deadlines are 1-60 seconds. Subprocess stdout retention is capped at 16 KiB; raw stderr is discarded.
 
 Linux handles interrupt and SIGTERM; after the first signal, default handling is restored, so a second signal requests normal OS termination. This has an automated Linux regression test against blocked output.
 
