@@ -17,6 +17,9 @@ These run on every collection with no configuration and need no privileges: they
 | `host.memory` | Memory utilization | Used percentage derived from MemTotal and MemAvailable |
 | `host.swap` | Swap utilization | Used share of swap space from `/proc/meminfo`; PASS "none" when no swap is configured. High use can reflect old memory pressure rather than current pressure |
 | `host.load` | Load average | 1/5/15-minute values; PASS means readable counters, with no load-health threshold |
+| `host.cpu_pressure` | CPU pressure | Pressure stall information from `/proc/pressure/cpu`: the share of the last minute in which some runnable task waited for CPU. WARN at 20% or more. System-wide CPU "full" is not meaningful and is not judged |
+| `host.memory_pressure` | Memory pressure | `/proc/pressure/memory`: the share of the last minute in which some tasks, or all non-idle tasks ("full"), stalled on memory reclaim, swap-in or refaults. WARN when some reaches 20% or full reaches 5%. It shows contention that the utilization percentage hides |
+| `host.io_pressure` | I/O pressure | `/proc/pressure/io`, judged like memory pressure. It shows tasks waiting on storage, including a slow or failing disk |
 | `host.oom_kills` | OOM kills | Cumulative `oom_kill` counter from `/proc/vmstat` (Linux 4.13 or newer; older kernels are UNKNOWN). Any kill since boot is WARN. It establishes history only: not when the kills happened or which processes died |
 | `host.time_sync` | Time synchronization | The kernel clock's synchronization flag (read-only `adjtimex`), the same signal `timedatectl` reports. WARN when no time service has synchronized the clock. Clock accuracy beyond the kernel's estimated error is not measured |
 | `host.reboot_required` | Reboot required | WARN when `/run/reboot-required` exists (Debian/Ubuntu) or a newer kernel of the running kernel's flavor is installed under `/lib/modules`. Library updates that need a service restart are not detected on every distribution |
@@ -28,6 +31,8 @@ These run on every collection with no configuration and need no privileges: they
 | `service.failed_units` | Failed units | `systemctl list-units --state=failed`. WARN, not FAIL, because whether a failed unit matters depends on the host's purpose; configure a unit under `services` to make it a FAIL when it is not running. UNKNOWN when systemd is unavailable |
 
 Discovered names (failed units, read-only mount points, RAID arrays) are listed in the result's `items`, at most 20 per check. Redaction removes them.
+
+Pressure checks need Linux 4.20 or newer built with `CONFIG_PSI`. Some distributions, such as RHEL 8, ship it disabled; boot with `psi=1` to enable it. Without PSI the three checks are UNKNOWN with reason `unsupported`, never zeros. Pressure is evaluated on the one-minute average shown in the value and never FAILs on its own: stalls describe contention, not a fault. The 10-second and 5-minute averages in the detail show whether it is rising or easing.
 
 ### Configured checks
 
@@ -41,9 +46,38 @@ Discovered names (failed units, read-only mount points, RAID arrays) are listed 
 | `container.daemon` | Docker daemon | Added when containers are configured. PASS requires both a local Docker target (Unix socket, named pipe or loopback TCP, whether set by default, `DOCKER_HOST` or the active Docker context) and a daemon reporting this host's hostname. A network target is WARN even when the hostnames match. Containers are inspected only after this check passes; otherwise they are UNKNOWN "not inspected". Neither the endpoint nor the daemon's name is recorded |
 | `container.state` | Docker | Explicit container runtime state and existing health probe; running without a probe does not establish application health |
 
-The 14 automatic checks run unless disabled. The default mount is `/`, with separate capacity and inode observations, giving 16 default results. Network, service and container checks are opt-in. systemd and Docker require their existing CLIs and existing permissions; do not grant new privileges for a report. A missing unit is UNKNOWN; masked units and load errors are FAIL. Unavailable runtime, uncertain object existence or inspection access produces UNKNOWN.
+The 17 automatic checks run unless disabled. The default mount is `/`, with separate capacity and inode observations, giving 19 default results. Network, service and container checks are opt-in. systemd and Docker require their existing CLIs and existing permissions; do not grant new privileges for a report. A missing unit is UNKNOWN; masked units and load errors are FAIL. Unavailable runtime, uncertain object existence or inspection access produces UNKNOWN.
 
 Statuses are **PASS**, **WARN**, **FAIL**, and **UNKNOWN**. Unknown is never a claim of health. Resource thresholds default to WARN at 80% and FAIL at 95%; agree on thresholds appropriate to the workload. Status is judged on the displayed one-decimal value, so a reading shown as 80.0% is WARN.
+
+### Start here and coverage
+
+Every report with a finding opens with **Start here**. Checks are grouped into areas an operator investigates together:
+
+- **Storage:** capacity, inodes, read-only remounts, RAID and I/O pressure.
+- **Memory:** memory, swap, OOM kills and memory pressure.
+- **CPU:** CPU, CPU pressure and load.
+- **Kernel:** taint and reboot required.
+- **System limits:** file handles and connection tracking.
+- **Time:** time synchronization.
+- **Services:** failed units and configured units.
+- **Containers:** the Docker daemon and containers.
+- **Endpoints:** TCP and HTTP.
+- **Environment:** the execution environment.
+
+The area with the most failures comes first, then the one with the most warnings. Ties follow the order above, because faults early in the list more often cause the later ones: a full disk breaks services, and the reverse is rare. Start here names that area, its evidence (failures first, at most five), the next area, and what was not established. That covers UNKNOWN results in the same area or elsewhere, and a WARN from the execution environment check, which qualifies every host-level result. It is derived only from the results in the report and does not infer causes. When nothing failed or warned but some checks are UNKNOWN, Start here says so instead of reporting a clean host.
+
+Every UNKNOWN result carries a reason, and the **Coverage** section counts them:
+
+| Reason | Meaning | Usual way to close the gap |
+| --- | --- | --- |
+| `access` | Permission was denied | Run as a user that can read the source, or accept the gap |
+| `unsupported` | The system lacks the interface or tool (not Linux, an old kernel, PSI disabled, no systemd) | Usually none; the check does not apply here |
+| `timeout` | The per-check or run deadline passed, for example on a stalled network mount | Investigate the stall, or raise `timeout_seconds` |
+| `dependency` | A prerequisite check did not pass (containers when the Docker daemon is not confirmed) | Resolve the prerequisite finding |
+| `unavailable` | The source failed or returned unexpected data | Follow the check's next step |
+| `canceled` | The run was interrupted | Rerun |
+| `internal` | An InfraDoctor defect | Report it with the version |
 
 ## CLI
 
@@ -75,7 +109,7 @@ Cancellation marks unfinished/in-flight checks UNKNOWN, retaining completed obse
 
 ## Design limits
 
-Workers are bounded to 1-32; at most 200 configured targets supplement the 14 automatic checks. Each mount produces capacity and inode results, and configured containers add one Docker daemon check, so the maximum is 414 observations. Per-check deadlines are 1-60 seconds. Subprocess stdout retention is capped at 16 KiB; raw stderr is discarded.
+Workers are bounded to 1-32; at most 200 configured targets supplement the 17 automatic checks. Each mount produces capacity and inode results, and configured containers add one Docker daemon check, so the maximum is 417 observations. Per-check deadlines are 1-60 seconds. Subprocess stdout retention is capped at 16 KiB; raw stderr is discarded.
 
 Linux handles interrupt and SIGTERM; after the first signal, default handling is restored, so a second signal requests normal OS termination. This has an automated Linux regression test against blocked output.
 

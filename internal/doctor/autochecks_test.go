@@ -59,8 +59,9 @@ func TestAutomaticChecksRequireLinux(t *testing.T) {
 	for _, r := range []Check{
 		swap(e, c), oomKills(e), timeSync(e), rebootRequired(e), kernelTaint(e), fileHandles(e, c),
 		conntrack(e, c), readOnlyMounts(e), softwareRAID(e), failedUnits(context.Background(), e),
+		pressure(e, idCPUPressure), pressure(e, idMemoryPressure), pressure(e, idIOPressure),
 	} {
-		if r.Status != Unknown || !strings.Contains(r.Detail, "requires Linux") {
+		if r.Status != Unknown || !strings.Contains(r.Detail, "requires Linux") || r.Reason != reasonUnsupported {
 			t.Errorf("%s on Windows: %+v", r.Name, r)
 		}
 	}
@@ -354,7 +355,7 @@ func TestFailedUnits(t *testing.T) {
 }
 
 func FuzzAutomaticParsers(f *testing.F) {
-	for _, seed := range []string{fstabFixture, mdHealthy, mountinfoLine(1, "/", "rw", "ro"), "SwapTotal: 10 kB\nSwapFree: 5 kB", "oom_kill 3", "1024 0 102400", `/mnt/a\040b`, "nginx.service loaded failed failed X"} {
+	for _, seed := range []string{fstabFixture, mdHealthy, mountinfoLine(1, "/", "rw", "ro"), "SwapTotal: 10 kB\nSwapFree: 5 kB", "oom_kill 3", "1024 0 102400", `/mnt/a\040b`, "nginx.service loaded failed failed X", psiIdle} {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
@@ -387,6 +388,13 @@ func FuzzAutomaticParsers(f *testing.F) {
 			for _, u := range units {
 				if !validUnitName(u) {
 					t.Fatalf("invalid unit %q accepted: %q", u, s)
+				}
+			}
+		}
+		if some, full, _, err := parsePSI(s); err == nil {
+			for _, v := range []float64{some.avg10, some.avg60, some.avg300, full.avg10, full.avg60, full.avg300} {
+				if v < 0 || v > 100 || v != v {
+					t.Fatalf("pressure average %v out of range: %q", v, s)
 				}
 			}
 		}

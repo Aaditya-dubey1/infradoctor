@@ -28,7 +28,7 @@ func TestReportSchemaAndRedaction(t *testing.T) {
 	if r.Host != "private-host" || r.Checks[mount].Name != "/private/mount" || len(r.Checks[units].Items) != 1 {
 		t.Fatal("redaction mutated original report")
 	}
-	if !safe.Redacted || !safe.Demo || safe.Counts()[Fail] != 1 || safe.Counts()[Warn] != 4 {
+	if !safe.Redacted || !safe.Demo || safe.Counts()[Fail] != 1 || safe.Counts()[Warn] != 5 {
 		t.Fatalf("redaction changed findings: %+v", safe)
 	}
 	for i, c := range safe.Checks {

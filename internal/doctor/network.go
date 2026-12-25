@@ -16,11 +16,12 @@ import (
 var tlsRoots *x509.CertPool
 
 func canceled(name, category string, err error) Check {
-	detail := "Run canceled; state was not established."
+	detail, reason := "Run canceled; state was not established.", reasonCanceled
 	if errors.Is(err, context.DeadlineExceeded) {
-		detail = "Run deadline reached; state was not established."
+		detail, reason = "Run deadline reached; state was not established.", reasonTimeout
 	}
 	r := result(name, category, Unknown, "—", detail)
+	r.Reason = reason
 	r.NextStep = "Run the agreed checks again when ready; do not infer an outage from cancellation."
 	r.interrupted = true
 	return r

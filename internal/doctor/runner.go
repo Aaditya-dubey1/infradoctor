@@ -33,6 +33,7 @@ var errInternal = errors.New("internal error")
 func internalError(name, category string) Check {
 	c := result(name, category, Unknown, "—", "Check stopped by an internal error; state was not established.")
 	c.NextStep = "Report this InfraDoctor defect with the tool version; rerun the remaining checks as needed."
+	c.Reason = reasonInternal
 	return c
 }
 
@@ -98,10 +99,24 @@ func plan(ctx context.Context, c Config, e sysEnv) []job {
 		jobs = append(jobs, job{id: id, name: name, category: t.Category, run: run})
 	}
 	builtin(idEnvironment, func(context.Context) Check { return executionEnvironment() })
-	builtin(idCPU, func(ctx context.Context) Check { return cpu(ctx, c) })
-	builtin(idMemory, func(context.Context) Check { return memory(c) })
+	// cpu, memory and load read /proc directly; outside Linux say so rather
+	// than reporting an unreadable source.
+	linux := func(id string, run func(context.Context) Check) func(context.Context) Check {
+		return func(ctx context.Context) Check {
+			t, _ := checkType(id)
+			if r, ok := e.linuxOnly(t.Label, t.Category); ok {
+				return r
+			}
+			return run(ctx)
+		}
+	}
+	builtin(idCPU, linux(idCPU, func(ctx context.Context) Check { return cpu(ctx, c) }))
+	builtin(idMemory, linux(idMemory, func(context.Context) Check { return memory(c) }))
 	builtin(idSwap, func(context.Context) Check { return swap(e, c) })
-	builtin(idLoad, func(context.Context) Check { return load() })
+	builtin(idLoad, linux(idLoad, func(context.Context) Check { return load() }))
+	for _, id := range []string{idCPUPressure, idMemoryPressure, idIOPressure} {
+		builtin(id, func(context.Context) Check { return pressure(e, id) })
+	}
 	builtin(idOOMKills, func(context.Context) Check { return oomKills(e) })
 	builtin(idTimeSync, func(context.Context) Check { return timeSync(e) })
 	builtin(idReboot, func(context.Context) Check { return rebootRequired(e) })

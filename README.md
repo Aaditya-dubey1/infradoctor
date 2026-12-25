@@ -10,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
 
-With no configuration, InfraDoctor checks a Linux server's CPU, memory, swap, load, disk capacity and inodes, OOM kills, clock synchronization, pending reboots, kernel faults, file handles, read-only remounts, software RAID, connection tracking and failed systemd units. Add the TCP ports, HTTP endpoints (with TLS-expiry warnings), systemd units and Docker containers you care about. It explains every result with the threshold applied and a safe next step, and writes it as text, versioned JSON or a self-contained HTML report.
+With no configuration, InfraDoctor checks a Linux server's CPU, memory, swap, load, CPU/memory/I/O pressure stalls, disk capacity and inodes, OOM kills, clock synchronization, pending reboots, kernel faults, file handles, read-only remounts, software RAID, connection tracking and failed systemd units. Add the TCP ports, HTTP endpoints (with TLS-expiry warnings), systemd units and Docker containers you care about. It tells you where to start, explains every result with the threshold applied and a safe next step, and writes it as text, versioned JSON or a self-contained HTML report.
 
 [![InfraDoctor HTML report (synthetic demo data)](examples/demo-desktop.png)](https://aaditya-dubey1.github.io/infradoctor/)
 
@@ -20,7 +20,8 @@ With no configuration, InfraDoctor checks a Linux server's CPU, memory, swap, lo
 
 ## Features
 
-- **Useful before you configure anything.** 14 automatic checks need no root and no config file; `--list-checks` shows each one with its stable ID, and any of them can be disabled.
+- **Tells you where to start.** The report opens with the area to investigate first (storage, memory, services and so on), its evidence, and what could not be checked and why.
+- **Useful before you configure anything.** 17 automatic checks need no root and no config file; `--list-checks` shows each one with its stable ID, and any of them can be disabled.
 - **Read-only and dependency-free.** Pure Go standard library; a single static binary for amd64 and arm64. It never restarts, cleans up or escalates privileges.
 - **Honest statuses.** PASS / WARN / FAIL / UNKNOWN, where UNKNOWN is never reported as healthy: a missing unit, denied socket or stalled mount is UNKNOWN with the reason.
 - **Built for pipelines.** `--fail-on` exit codes, a versioned JSON schema, and HTML plus JSON from one capture.
@@ -76,12 +77,18 @@ $ infradoctor --demo --fail-on warn
 InfraDoctor | demo-node-01 | 2026-12-21T05:30:00Z
 DEMO — synthetic results, not an actual audit
 Failures detected. Review findings and unknown checks before deciding on action.
-Capture: 263 ms | PASS 19 | WARN 4 | FAIL 1 | UNKNOWN 1
+Capture: 263 ms | PASS 21 | WARN 5 | FAIL 1 | UNKNOWN 1
+Start here: 1 failure in storage. Next, 3 warnings in memory; then 2 more findings in 2 other areas.
+  Evidence: FAIL /var/lib: 97.1%
+  Uncertainty: Not established elsewhere: worker (source unavailable or unexpected).
+Coverage: 27 of 28 checks established a state; 1 not established: 1 source unavailable or unexpected.
 PASS    Host         CPU utilization          18.4% — 250 ms CPU sample; iowait is idle, guest time is not counted twice. …
   Threshold: WARN >= 80%; FAIL >= 95%
 WARN    Host         Memory utilization       83.2% — Used memory based on MemAvailable, including reclaimable memory as available.
   Threshold: WARN >= 80%; FAIL >= 95%
   Next: Review memory trends and workload demand before changing resource limits.
+WARN    Host         Memory pressure          some 24.6% · full 7.9% — Share of the last minute in which some tasks, or all non-idle tasks (full), …
+  Threshold: WARN when some >= 20% of the last minute or full >= 5%; pressure never FAILs on its own
 WARN    Host         OOM kills                2 — 2 processes killed by the kernel out-of-memory killer since boot (up 12 days).
   Next: Find which processes were killed in the kernel log (journalctl -k | grep -i 'out of memory'), then review …
 FAIL    Storage      /var/lib                 97.1% — Used / (used + available) capacity; reserved blocks excluded from denominator. …
@@ -93,6 +100,7 @@ WARN    Service      Failed units             1 failed — systemd reports 1 uni
   Found: backup-nightly.service
   Next: Review each unit with systemctl status and journalctl -u; run systemctl reset-failed only after the cause is understood.
 UNKNOWN Container    worker                   — — Docker inspect failed; check runtime, container name and existing access.
+  Not established: source unavailable or unexpected
   Next: Ask the operator to verify the container and existing Docker access. Do not grant privileges solely for this report.
 $ echo $?
 2

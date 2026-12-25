@@ -59,6 +59,44 @@ func keepsLabel(c Check) bool {
 	return c.Category == "Host" || c.Name == dockerDaemonLabel
 }
 
+// reasonCount is one row of the coverage view.
+type reasonCount struct {
+	Reason, Label string
+	Count         int
+	Names         []string
+}
+
+// coverage groups UNKNOWN results by reason, in reasonLabels order.
+func coverage(r Report) []reasonCount {
+	var out []reasonCount
+	for _, l := range reasonLabels {
+		rc := reasonCount{Reason: l.reason, Label: l.label}
+		for _, c := range r.Checks {
+			if c.Status == Unknown && c.Reason == l.reason {
+				rc.Count++
+				rc.Names = append(rc.Names, c.Name)
+			}
+		}
+		if rc.Count > 0 {
+			out = append(out, rc)
+		}
+	}
+	return out
+}
+
+// coverageSummary is the one-line coverage statement shared by text and HTML.
+func coverageSummary(r Report) string {
+	total, unknown := len(r.Checks), r.Counts()[Unknown]
+	if unknown == 0 {
+		return fmt.Sprintf("All %d checks established a state.", total)
+	}
+	var parts []string
+	for _, rc := range coverage(r) {
+		parts = append(parts, fmt.Sprintf("%d %s", rc.Count, rc.Label))
+	}
+	return fmt.Sprintf("%d of %d checks established a state; %d not established: %s.", total-unknown, total, unknown, strings.Join(parts, ", "))
+}
+
 type verdict struct {
 	Status Status
 	Title  string
@@ -75,9 +113,12 @@ func clampPercent(v float64) float64 {
 // htmlFuncs return only values computed from numbers or fixed strings; every
 // report string is still escaped by html/template.
 var htmlFuncs = template.FuncMap{
-	"date":     func(t time.Time) string { return t.UTC().Format("02 Jan 2006 · 15:04 UTC") },
-	"count":    func(r Report, s string) int { return r.Counts()[Status(s)] },
-	"findings": func(r Report) []Check { return r.Findings() },
+	"date":            func(t time.Time) string { return t.UTC().Format("02 Jan 2006 · 15:04 UTC") },
+	"count":           func(r Report, s string) int { return r.Counts()[Status(s)] },
+	"findings":        func(r Report) []Check { return r.Findings() },
+	"coverage":        coverage,
+	"coverageSummary": coverageSummary,
+	"reasonLabel":     reasonLabel,
 	"verdict": func(r Report) verdict {
 		m := r.Counts()
 		switch {
@@ -128,12 +169,30 @@ func WriteReport(w io.Writer, r Report, format string) error {
 		if _, err := fmt.Fprintf(w, "%s\nCapture: %d ms | PASS %d | WARN %d | FAIL %d | UNKNOWN %d\n", r.Summary, r.DurationMS, r.StatusCounts[Pass], r.StatusCounts[Warn], r.StatusCounts[Fail], r.StatusCounts[Unknown]); err != nil {
 			return err
 		}
+		if f := r.Focus; f != nil {
+			if _, err := fmt.Fprintf(w, "Start here: %s\n  Evidence: %s\n", f.Headline, strings.Join(f.Evidence, "; ")); err != nil {
+				return err
+			}
+			if f.Uncertainty != "" {
+				if _, err := fmt.Fprintf(w, "  Uncertainty: %s\n", f.Uncertainty); err != nil {
+					return err
+				}
+			}
+		}
+		if _, err := fmt.Fprintf(w, "Coverage: %s\n", coverageSummary(r)); err != nil {
+			return err
+		}
 		for _, c := range r.Checks {
 			if _, err := fmt.Fprintf(w, "%-7s %-12s %-24s %s — %s [%d ms]\n", c.Status, c.Category, c.Name, c.Value, c.Detail, c.DurationMS); err != nil {
 				return err
 			}
 			if len(c.Items) > 0 {
 				if _, err := fmt.Fprintf(w, "  Found: %s\n", strings.Join(c.Items, ", ")); err != nil {
+					return err
+				}
+			}
+			if c.Reason != "" {
+				if _, err := fmt.Fprintf(w, "  Not established: %s\n", reasonLabel(c.Reason)); err != nil {
 					return err
 				}
 			}

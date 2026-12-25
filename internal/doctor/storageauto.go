@@ -102,26 +102,26 @@ func readOnlyMounts(e sysEnv) Check {
 	if r, ok := e.linuxOnly(labelReadOnly, "Storage"); ok {
 		return r
 	}
-	unknown := func(detail string) Check {
-		r := result(labelReadOnly, "Storage", Unknown, "—", detail)
+	unknown := func(err error, detail string) Check {
+		r := unreadable(labelReadOnly, "Storage", err, detail)
 		r.NextStep = "List read-only mounts with findmnt -O ro and check the kernel log (journalctl -k) for remount messages."
 		return r
 	}
 	fstab, err := e.read("etc/fstab")
 	if errors.Is(err, fs.ErrNotExist) {
-		return unknown("No /etc/fstab to compare with the current mounts, so intended read-only mounts cannot be told apart from failures.")
+		return unknown(nil, "No /etc/fstab to compare with the current mounts, so intended read-only mounts cannot be told apart from failures.")
 	}
 	if err != nil {
-		return unknown("Cannot read /etc/fstab.")
+		return unknown(err, "Cannot read /etc/fstab.")
 	}
 	info, err := e.read("proc/self/mountinfo")
 	if err != nil {
-		return unknown("Cannot read the current mount table.")
+		return unknown(err, "Cannot read the current mount table.")
 	}
 	expected, err1 := fstabReadWrite(string(fstab))
 	states, err2 := mountStates(string(info))
 	if err1 != nil || err2 != nil {
-		return unknown("Unexpected /etc/fstab or mount table format.")
+		return unknown(nil, "Unexpected /etc/fstab or mount table format.")
 	}
 	var bad []string
 	checked := 0
@@ -214,17 +214,17 @@ func softwareRAID(e sysEnv) Check {
 	if errors.Is(err, fs.ErrNotExist) {
 		return result(labelRAID, "Storage", Pass, "no arrays", "The md RAID driver is not loaded, so there are no software RAID arrays.")
 	}
-	unknown := func(detail string) Check {
-		r := result(labelRAID, "Storage", Unknown, "—", detail)
+	unknown := func(err error, detail string) Check {
+		r := unreadable(labelRAID, "Storage", err, detail)
 		r.NextStep = "Check array state with cat /proc/mdstat and mdadm --detail --scan."
 		return r
 	}
 	if err != nil {
-		return unknown("Cannot read /proc/mdstat.")
+		return unknown(err, "Cannot read /proc/mdstat.")
 	}
 	arrays, err := parseMDStat(string(b))
 	if err != nil {
-		return unknown("Unexpected /proc/mdstat format.")
+		return unknown(nil, "Unexpected /proc/mdstat format.")
 	}
 	if len(arrays) == 0 {
 		return result(labelRAID, "Storage", Pass, "no arrays", "No Linux software RAID arrays are configured.")
