@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.0] - 2026-12-25
+
+Zero-configuration release. With no configuration file, a run now covers 19 automatic checks, opens with where to start, and gives a reason for every result it could not establish. A v0.1 configuration file works unchanged unless one of its checks uses a new built-in label; see Changed for what else can differ.
 
 ### Added
 
@@ -33,12 +35,21 @@
 - Outside Linux, CPU, memory and load now say they require Linux instead of reporting an unreadable source.
 - The new built-in labels (for example `Failed units`) are reserved, so a configured check can no longer use them.
 - A new FAIL from the read-only or RAID check can change the exit code of an existing `--fail-on` setup. Both report established faults; disable them by ID if needed.
-
 - At most two `statfs` calls are in flight per run, so many stalled mounts can no longer pile up blocked threads; filesystems waiting behind them are UNKNOWN with reason `timeout`.
 
 ### Fixed
 
 - A panic inside a background filesystem probe or the shared Docker daemon check now becomes UNKNOWN for the dependent results instead of ending the process.
+
+### Known limitations
+
+- Tested revision `7f26417`: hosted CI on Linux and Windows. The same source was run live on Ubuntu 22.04 (kernel 5.15, amd64) with race tests, a default run and the performance measurements. The release commit changes only documentation.
+- The Docker inventory ran live against four healthy, running containers. Restarting, dead, OOM-killed, unhealthy and failed containers, and configured container health states, are covered by unit tests and incident replays only ([issue #4](https://github.com/Aaditya-dubey1/infradoctor/issues/4)).
+- Container checks support the Docker CLI only, not Podman, containerd or CRI-O. Without systemd, service checks report UNKNOWN. Pressure checks need a kernel with PSI enabled, and the RAID check covers Linux software RAID (md) only.
+- Run inside a container, host checks describe the whole host and are reported as WARN.
+- Performance was measured on one 8-vCPU VM: 385 ms median and 414 ms p95 for a default run. InfraDoctor itself peaks under 10 MiB; with the `docker` command it runs, the peak is about 45 MiB.
+
+What was actually executed, where and with what results: [docs/VALIDATION.md](https://github.com/Aaditya-dubey1/infradoctor/blob/main/docs/VALIDATION.md).
 
 ## [0.1.1] - 2026-12-22
 
