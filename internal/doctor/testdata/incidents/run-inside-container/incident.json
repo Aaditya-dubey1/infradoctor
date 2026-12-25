@@ -1,0 +1,18 @@
+{
+  "description": "InfraDoctor was run inside a Docker container instead of on the host: there is no systemd and no /etc/fstab, and the root is an overlay. The report must warn that host-level results describe the container's view, and say which checks could not be established instead of passing them.",
+  "files": {
+    ".dockerenv": "",
+    "etc/fstab": null,
+    "proc/1/cgroup": "0::/\n",
+    "proc/self/mountinfo": "500 400 0:70 / / rw,relatime - overlay overlay rw,lowerdir=/var/lib/docker/overlay2/l/ABC:/var/lib/docker/overlay2/l/DEF,upperdir=/var/lib/docker/overlay2/x/diff,workdir=/var/lib/docker/overlay2/x/work\n501 500 0:71 / /proc rw,nosuid,nodev,noexec,relatime - proc proc rw\n502 500 0:72 / /dev rw,nosuid - tmpfs tmpfs rw,size=65536k,mode=755,inode64\n503 502 0:73 / /dev/shm rw,nosuid,nodev,noexec,relatime - tmpfs shm rw,size=65536k,inode64\n504 500 253:0 /var/lib/docker/containers/x/resolv.conf /etc/resolv.conf rw,relatime - ext4 /dev/mapper/ubuntu--vg-ubuntu--lv rw\n505 500 253:0 /var/lib/docker/containers/x/hostname /etc/hostname rw,relatime - ext4 /dev/mapper/ubuntu--vg-ubuntu--lv rw\n506 500 253:0 /var/lib/docker/containers/x/hosts /etc/hosts rw,relatime - ext4 /dev/mapper/ubuntu--vg-ubuntu--lv rw\n"
+  },
+  "commands": {
+    "systemctl list-units --state=failed --no-legend --no-pager --plain": null
+  },
+  "expect": {
+    "statuses": {"host.environment": "WARN", "storage.read_only": "UNKNOWN", "service.failed_units": "UNKNOWN"},
+    "reasons": {"service.failed_units Failed units": "unsupported"},
+    "focus": {"area": "Environment", "status": "WARN", "headline": "1 warning in the execution environment."},
+    "exit": {"fail": 0, "warn": 1}
+  }
+}

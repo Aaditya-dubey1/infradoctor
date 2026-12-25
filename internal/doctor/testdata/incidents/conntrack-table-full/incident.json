@@ -1,0 +1,11 @@
+{
+  "description": "A traffic spike filled the netfilter connection-tracking table; the kernel is dropping new connections (\"nf_conntrack: table full, dropping packet\"), while CPU, memory and disks look normal. The report must fail on connection tracking and start in system limits.",
+  "files": {
+    "proc/sys/net/netfilter/nf_conntrack_count": "262100\n"
+  },
+  "expect": {
+    "statuses": {"network.conntrack": "FAIL"},
+    "focus": {"area": "System limits", "status": "FAIL", "headline": "1 failure in system limits."},
+    "exit": {"fail": 2}
+  }
+}

@@ -22,6 +22,7 @@
   - **Network:** connection-tracking table usage.
   - **Service:** failed systemd units (WARN, listing the units).
   - **Container:** every Docker container on this host that is restarting, dead, OOM-killed, unhealthy or exited with an error code (WARN, listing the containers). Containers are listed only after the Docker daemon is confirmed to be this host's; without Docker the result is PASS "not installed".
+- **Incident replays:** twelve incidents, from a full volume nobody configured to a dead NFS server, replayed end to end in CI. Each one pins every status, where Start here points and the exit codes, and checks that redaction removes every private name. A healthy host must produce no finding.
 - **Stable check IDs** such as `host.memory` and `storage.raid`, shown in every report and listed by `infradoctor --list-checks` with the access each check needs.
 - **`disable` configuration field** to skip automatic checks by ID.
 - **Report schema 1.2**, additive: every check has an `id`, and automatic checks list the names they found in `items` (at most 20). Text and HTML reports show them; `--redact` removes them. UNKNOWN results carry a `reason`, and reports add `unknown_reasons` and `focus`.

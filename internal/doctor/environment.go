@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -29,10 +28,16 @@ type envProbe struct {
 	getenv   func(string) string
 }
 
-func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
-
-func executionEnvironment() Check {
-	return environmentWith(envProbe{runtime.GOOS, fileExists, os.ReadFile, os.Getenv})
+// executionEnvironment reads the container markers through the system view;
+// the probe's absolute paths are relative to its root.
+func executionEnvironment(e sysEnv) Check {
+	rel := func(p string) string { return strings.TrimPrefix(p, "/") }
+	return environmentWith(envProbe{
+		goos:     e.goos,
+		exists:   func(p string) bool { ok, err := e.exists(rel(p)); return ok && err == nil },
+		readFile: func(p string) ([]byte, error) { return e.read(rel(p)) },
+		getenv:   e.env,
+	})
 }
 
 // containerKind matches the type names systemd writes to /run/systemd/container.

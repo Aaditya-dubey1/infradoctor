@@ -1,0 +1,14 @@
+{
+  "description": "Healthy Ubuntu 22.04 VM on LVM, 4 vCPUs and 8 GiB, with a separate /boot partition and no Docker. Every incident starts from this system and overrides only what the incident changed.",
+  "hostname": "app-01",
+  "clock": {"synced": true, "est_error_us": 412},
+  "statfs": {
+    "/": {"blocks": 25656558, "bfree": 14062000, "bavail": 12750000, "files": 6553600, "ffree": 5817000},
+    "/boot": {"blocks": 498688, "bfree": 345000, "bavail": 318000, "files": 131072, "ffree": 130760},
+    "/run": {"blocks": 203293, "bfree": 202300, "bavail": 202300, "files": 1016432, "ffree": 1015400},
+    "/dev/shm": {"blocks": 1016432, "bfree": 1016432, "bavail": 1016432, "files": 1016432, "ffree": 1016431}
+  },
+  "commands": {
+    "systemctl list-units --state=failed --no-legend --no-pager --plain": {"stdout": ""}
+  }
+}

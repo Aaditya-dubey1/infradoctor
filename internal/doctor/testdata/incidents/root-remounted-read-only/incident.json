@@ -1,0 +1,16 @@
+{
+  "description": "The root ext4 filesystem hit an I/O error and the kernel remounted it read-only (errors=remount-ro). Only the superblock flag changed; the mount options still say rw. Logging and log rotation units then failed, and I/O stalls rose. The report must fail on the read-only remount and start in storage.",
+  "files": {
+    "proc/self/mountinfo": "22 28 0:21 / /sys rw,nosuid,nodev,noexec,relatime shared:7 - sysfs sysfs rw\n23 28 0:22 / /proc rw,nosuid,nodev,noexec,relatime shared:13 - proc proc rw\n24 28 0:5 / /dev rw,nosuid,relatime shared:2 - devtmpfs udev rw,size=4031572k,nr_inodes=1007893,mode=755,inode64\n26 28 0:24 / /run rw,nosuid,nodev,noexec,relatime shared:5 - tmpfs tmpfs rw,size=813172k,mode=755,inode64\n28 1 253:0 / / rw,relatime shared:1 - ext4 /dev/mapper/ubuntu--vg-ubuntu--lv ro,errors=remount-ro\n30 24 0:25 / /dev/shm rw,nosuid,nodev shared:4 - tmpfs tmpfs rw,inode64\n44 28 8:2 / /boot rw,relatime shared:24 - ext4 /dev/sda2 rw\n",
+    "proc/pressure/io": "some avg10=42.10 avg60=31.40 avg300=12.80 total=398123456\nfull avg10=30.02 avg60=22.75 avg300=9.10 total=270211003\n"
+  },
+  "commands": {
+    "systemctl list-units --state=failed --no-legend --no-pager --plain": {"stdout": "logrotate.service loaded failed failed Rotate log files\nrsyslog.service   loaded failed failed System Logging Service\n"}
+  },
+  "expect": {
+    "statuses": {"storage.read_only": "FAIL", "host.io_pressure": "WARN", "service.failed_units": "WARN"},
+    "focus": {"area": "Storage", "status": "FAIL", "headline": "1 failure and 1 warning in storage. Next, 1 warning in services."},
+    "exit": {"fail": 2},
+    "private": ["rsyslog.service", "logrotate.service"]
+  }
+}

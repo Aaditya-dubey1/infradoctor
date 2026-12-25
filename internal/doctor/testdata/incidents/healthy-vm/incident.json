@@ -1,0 +1,9 @@
+{
+  "description": "The base system unchanged: nothing is wrong, so every result is PASS, there is no Start here, and no exit policy fails. Guards against false alarms.",
+  "expect": {
+    "statuses": {},
+    "focus": null,
+    "exit": {"none": 0, "fail": 0, "warn": 0},
+    "private": ["/boot"]
+  }
+}

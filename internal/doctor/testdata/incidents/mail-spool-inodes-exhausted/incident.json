@@ -1,0 +1,16 @@
+{
+  "description": "A mail spool on its own ext4 volume has run out of inodes after millions of small queue files, while more than half of its capacity is still free. New mail cannot be written; df -h looks fine. The report must fail on inodes, not capacity.",
+  "append": {
+    "proc/self/mountinfo": "61 28 8:17 / /srv/mail rw,relatime shared:41 - ext4 /dev/sdb1 rw\n",
+    "etc/fstab": "/dev/disk/by-uuid/00000000-0000-0000-0000-000000000017 /srv/mail ext4 defaults 0 2\n"
+  },
+  "statfs": {
+    "/srv/mail": {"blocks": 26214144, "bfree": 15466345, "bavail": 14155637, "files": 6553600, "ffree": 39321}
+  },
+  "expect": {
+    "statuses": {"storage.local_filesystems": "FAIL"},
+    "focus": {"area": "Storage", "status": "FAIL", "headline": "1 failure in storage."},
+    "exit": {"fail": 2},
+    "private": ["/srv/mail", "inodes 99.4%"]
+  }
+}

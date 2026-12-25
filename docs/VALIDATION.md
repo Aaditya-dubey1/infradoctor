@@ -192,6 +192,57 @@ The remote directory was removed afterwards. Private evidence: `.review/gate-rec
 
 Still not live-verified: real healthy/unhealthy/stopped containers (the host has none), a daemon on a second machine, and a real unresponsive NFS mount.
 
+## v0.2 checks, incident replays and performance (Windows and Linux, 25 December 2026)
+
+Changes, merged as pull requests #5 to #8 and the incident-replay pull request:
+- the check registry with stable IDs;
+- fifteen new automatic checks, including pressure stall information, discovery of every local filesystem and the Docker container inventory;
+- Start here, and a coverage reason on every UNKNOWN;
+- at most two `statfs` calls in flight per run.
+
+Each pull request was verified on its exact commit, exported with `git archive`, on the same Ubuntu 22.04 host as above (Linux 5.15.0-191-generic, Go 1.25.5, 8 vCPUs). The script ran in a fresh `/tmp/infradoctor-recheck.*` directory that was removed afterwards.
+
+| Check | Actual result |
+| --- | --- |
+| Windows `gofmt`, `go vet` (Windows and `GOOS=linux`), tests on Go 1.25.0 | Clean and passing for every pull request |
+| Hosted CI (Linux and Windows, latest Go and Go 1.22, `govulncheck`, Linux builds) | Green for every pull request before merge |
+| Linux race tests in an unprivileged network namespace | Passed with no race reports; latest commit: CLI 92.4%, doctor 96.1%, total 95.8% |
+| Linux host smoke test (real systemd, real mounts) | Passed; every result has an ID and a reason exactly when it is UNKNOWN |
+| Committed demo samples | Byte-for-byte identical to the samples rebuilt on Linux |
+| Live default run, existing permissions | 21 results, all established; Start here pointed at a pending reboot for 18 updated packages. Pressure read real PSI values (CPU some 5.5–6.1%). Discovery found `/boot`, `/dev/shm` and `/run` and skipped the root disk's three kubelet volume bind mounts, `ramfs` and `rpc_pipefs`. The inventory listed 4 running containers through the confirmed local daemon (Docker 29.1.5). No container was created or changed |
+| Incident replays (`TestIncidents`, every OS) | All 12 pass; see below |
+| Fuzzing (`FuzzAutomaticParsers`, 20 s) | Passed, about 100,000 executions, including mount discovery and the Docker parsers |
+
+Incident replays: each one is a whole system state replayed through a full collection. The pinned conclusions are every status, the Start here area, status and headline, the exit code for each `--fail-on` policy, and that no private name survives `--redact`. The fixtures are reconstructed in kernel formats, not copied from a real host.
+
+| Incident | Conclusion pinned by the replay |
+| --- | --- |
+| Healthy VM | All 21 results PASS, no Start here, exit 0 under every policy |
+| Database volume full (not configured) | FAIL Local filesystems; "1 failure in storage." |
+| Mail spool out of inodes, capacity fine | FAIL Local filesystems on inodes 99.4% |
+| Root remounted read-only (superblock only) | FAIL Read-only filesystems, WARN I/O pressure, WARN Failed units; "1 failure and 1 warning in storage. Next, 1 warning in services." |
+| Memory exhausted, 14 OOM kills | FAIL memory and swap, WARN memory pressure and OOM kills; "2 failures and 2 warnings in memory." |
+| RAID 1 degraded and rebuilding | FAIL Software RAID |
+| Crash-looping and OOM-killed containers | WARN Docker containers and OOM kills; memory first, containers next |
+| NFS backup mount stalled | Its capacity and inode results UNKNOWN (timeout) after 1 s; discovery skipped it; "Nothing failed, but 2 checks could not be established…"; `--fail-on warn` exits 1 |
+| Connection-tracking table full | FAIL Connection tracking; "1 failure in system limits." |
+| Kernel oops and newer kernel installed | WARN Kernel taint and Reboot required; "2 warnings in the kernel." |
+| Clock not synchronized | WARN Time synchronization |
+| Run inside a container | WARN Execution environment; Read-only filesystems and Failed units UNKNOWN, not PASS |
+
+Performance, from `.review/perf.sh`: 50 runs of each default report on the host above (Intel Xeon Gold 6230R, 8 vCPUs). The static binary was built with `-trimpath -ldflags='-s -w'` (8.4 MB). Peak memory is `ru_maxrss` from `wait4`, which counts the largest of the process and the commands it runs.
+
+| Run | Wall time p50 / p95 / max | Peak memory p50 / max |
+| --- | --- | --- |
+| Default, text | 385 / 414 / 437 ms | 44.7 / 45.7 MiB |
+| Default, JSON | 384 / 428 / 562 ms | 44.7 / 45.6 MiB |
+| Default, HTML | 393 / 444 / 456 ms | 44.9 / 45.9 MiB |
+| Docker inventory and failed units disabled (no subprocesses) | 264 / 267 / 268 ms | 9.9 / 9.9 MiB |
+
+The budget of p95 under 3 s and peak memory under 50 MiB holds. InfraDoctor itself uses under 10 MiB; the 45 MiB peak of the default run is the `docker` command's, and the fixed 250 ms CPU sample is most of the wall time.
+
+Still not live-verified: configured containers in every state (issue #4 needs a disposable Docker host), and a real unresponsive NFS server (covered by the replay and the statfs tests).
+
 ## Release decision
 
 **Core Linux verification passed; publication and client delivery remain gated.** Finish RELEASE_CHECKLIST.md, address the stated Docker integration limit if advertising live-tested container health, review the final committed source, and obtain green hosted CI before publication. Do not describe the initial host-network anomaly as a proven or fixed product bug.

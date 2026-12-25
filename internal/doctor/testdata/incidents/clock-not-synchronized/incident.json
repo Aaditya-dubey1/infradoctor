@@ -1,0 +1,9 @@
+{
+  "description": "The time service lost its NTP servers after a firewall change, and the kernel clock is no longer synchronized. TLS and authentication failures follow as the clock drifts. The report must warn on time synchronization.",
+  "clock": {"synced": false, "est_error_us": 16000000},
+  "expect": {
+    "statuses": {"host.time_sync": "WARN"},
+    "focus": {"area": "Time", "status": "WARN", "headline": "1 warning in time synchronization."},
+    "exit": {"fail": 0, "warn": 1}
+  }
+}
