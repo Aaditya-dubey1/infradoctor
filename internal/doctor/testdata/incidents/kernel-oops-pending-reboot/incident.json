@@ -1,0 +1,12 @@
+{
+  "description": "The kernel logged an oops and a warning since boot (taint flags D and W), and a newer kernel was installed by unattended upgrades but is not running. The host still serves traffic. The report must warn on both and start in the kernel.",
+  "files": {
+    "proc/sys/kernel/tainted": "640\n",
+    "lib/modules/5.15.0-94-generic/modules.dep": "kernel/fs/ext4/ext4.ko: kernel/fs/jbd2/jbd2.ko kernel/fs/mbcache.ko\n"
+  },
+  "expect": {
+    "statuses": {"host.kernel_taint": "WARN", "host.reboot_required": "WARN"},
+    "focus": {"area": "Kernel", "status": "WARN", "headline": "2 warnings in the kernel."},
+    "exit": {"fail": 0, "warn": 1}
+  }
+}

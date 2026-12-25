@@ -111,6 +111,8 @@ Cancellation marks unfinished/in-flight checks UNKNOWN, retaining completed obse
 
 ## Design limits
 
+Measured on an 8-vCPU Xeon VM (Ubuntu 22.04, 50 runs each), the default run takes 385 ms median and 414 ms at p95; text, JSON and HTML differ by under 10 ms. Most of it is the fixed 250 ms CPU sample. InfraDoctor's own peak memory is 9.9 MiB with no subprocesses. With Docker installed, the default run peaks at about 45 MiB, which is the `docker` command's own footprint, and adds about 120 ms for the container inventory.
+
 Workers are bounded to 1-32; at most 200 configured targets supplement the 19 automatic checks. Each mount produces capacity and inode results, and configured containers add one Docker daemon check, so the maximum is 419 results. Per-check deadlines are 1-60 seconds. Subprocess stdout retention is capped at 16 KiB; raw stderr is discarded.
 
 Linux handles interrupt and SIGTERM; after the first signal, default handling is restored, so a second signal requests normal OS termination. This has an automated Linux regression test against blocked output.

@@ -1,0 +1,19 @@
+{
+  "description": "One disk of a software RAID 1 array failed; a replacement is being rebuilt. Until the rebuild finishes there is no redundancy, so the array is still degraded. The filesystem on it is healthy. The report must fail on RAID, not report a rebuild as fine.",
+  "files": {
+    "proc/mdstat": "Personalities : [raid1] [linear] [multipath] [raid0] [raid6] [raid5] [raid4] [raid10]\nmd0 : active raid1 sdd1[2] sdc1[0]\n      976630464 blocks super 1.2 [2/1] [U_]\n      [=====>...............]  recovery = 27.4% (267589760/976630464) finish=58.3min speed=202652K/sec\n      bitmap: 3/8 pages [12KB], 65536KB chunk\n\nunused devices: <none>\n"
+  },
+  "append": {
+    "proc/self/mountinfo": "62 28 9:0 / /srv/data rw,relatime shared:42 - ext4 /dev/md0 rw,stripe=256\n",
+    "etc/fstab": "/dev/md0 /srv/data ext4 defaults 0 2\n"
+  },
+  "statfs": {
+    "/srv/data": {"blocks": 240364544, "bfree": 150000000, "bavail": 137800000, "files": 61054976, "ffree": 60900000}
+  },
+  "expect": {
+    "statuses": {"storage.raid": "FAIL"},
+    "focus": {"area": "Storage", "status": "FAIL", "headline": "1 failure in storage."},
+    "exit": {"fail": 2},
+    "private": ["md0", "/srv/data"]
+  }
+}

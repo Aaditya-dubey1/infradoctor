@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"runtime"
 	"strconv"
 	"strings"
@@ -71,8 +70,8 @@ func memoryPercent(in string) (float64, error) {
 	return 100 * float64(total-available) / float64(total), nil
 }
 
-func memory(c Config) Check {
-	b, err := os.ReadFile("/proc/meminfo")
+func memory(e sysEnv, c Config) Check {
+	b, err := e.read("proc/meminfo")
 	if err != nil {
 		return unreadable(labelMemory, "Host", err, "Cannot read Linux memory counters.")
 	}
@@ -112,9 +111,9 @@ func cpuPercent(a, i, z, j uint64) (float64, error) {
 	return 100 * (1 - float64(j-i)/float64(z-a)), nil
 }
 
-func cpu(ctx context.Context, c Config) Check {
+func cpu(ctx context.Context, e sysEnv, c Config) Check {
 	name := labelCPU
-	b, err := os.ReadFile("/proc/stat")
+	b, err := e.read("proc/stat")
 	if err != nil {
 		return unreadable(name, "Host", err, "Cannot read Linux CPU counters.")
 	}
@@ -129,7 +128,7 @@ func cpu(ctx context.Context, c Config) Check {
 		return canceled(name, "Host", ctx.Err())
 	case <-t.C:
 	}
-	b, err = os.ReadFile("/proc/stat")
+	b, err = e.read("proc/stat")
 	if err != nil {
 		return unreadable(name, "Host", err, "Cannot read second CPU sample.")
 	}
@@ -158,8 +157,8 @@ func loadValues(in string) (string, error) {
 	return strings.Join(f[:3], " / "), nil
 }
 
-func load() Check {
-	b, err := os.ReadFile("/proc/loadavg")
+func load(e sysEnv) Check {
+	b, err := e.read("proc/loadavg")
 	if err != nil {
 		return unreadable(labelLoad, "Host", err, "Linux load average unavailable.")
 	}

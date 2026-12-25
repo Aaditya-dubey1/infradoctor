@@ -1,0 +1,18 @@
+{
+  "description": "The NFS server behind a configured backup mount stopped answering, so statfs on it blocks in the kernel. The run must finish on time, report the mount as not established (timed out) rather than healthy, and automatic discovery must skip the NFS mount entirely instead of hanging on it.",
+  "config": {"mounts": ["/", "/mnt/backup"], "timeout_seconds": 1},
+  "append": {
+    "proc/self/mountinfo": "70 28 0:60 / /mnt/backup rw,relatime shared:50 - nfs4 backup-nas:/export/backup rw,vers=4.2,rsize=1048576,wsize=1048576,hard,proto=tcp,timeo=600\n",
+    "etc/fstab": "backup-nas:/export/backup /mnt/backup nfs4 defaults,_netdev 0 0\n"
+  },
+  "statfs": {
+    "/mnt/backup": {"stall": true}
+  },
+  "expect": {
+    "statuses": {"storage.capacity /mnt/backup": "UNKNOWN", "storage.inodes Inodes /mnt/backup": "UNKNOWN"},
+    "reasons": {"storage.capacity /mnt/backup": "timeout", "storage.inodes Inodes /mnt/backup": "timeout"},
+    "focus": {"area": "Coverage", "status": "UNKNOWN", "headline": "Nothing failed, but 2 checks could not be established. Close those gaps before calling this host healthy."},
+    "exit": {"fail": 0, "warn": 1},
+    "private": ["/mnt/backup"]
+  }
+}

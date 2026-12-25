@@ -1,0 +1,6 @@
+# /etc/fstab: static file system information.
+#
+# <file system> <mount point>   <type>  <options>       <dump>  <pass>
+/dev/disk/by-id/dm-uuid-LVM-0000000000000000000000000000000000000000000000000000000000000000 / ext4 defaults 0 1
+/dev/disk/by-uuid/00000000-0000-0000-0000-000000000002 /boot ext4 defaults 0 1
+/swap.img	none	swap	sw	0	0

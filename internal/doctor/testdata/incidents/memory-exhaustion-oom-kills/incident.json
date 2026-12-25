@@ -1,0 +1,13 @@
+{
+  "description": "A memory leak has consumed nearly all RAM and swap. Tasks stall waiting for memory, and the OOM killer has already killed 14 processes. The report must fail on memory and swap and start in memory, with pressure and OOM kills as evidence.",
+  "files": {
+    "proc/meminfo": "MemTotal:        8131712 kB\nMemFree:           98120 kB\nMemAvailable:     220000 kB\nBuffers:            1204 kB\nCached:           161320 kB\nSwapCached:        41208 kB\nActive:          6912444 kB\nInactive:         810528 kB\nShmem:             26184 kB\nSlab:             201236 kB\nSReclaimable:      49104 kB\nSwapTotal:       2097148 kB\nSwapFree:          20000 kB\nDirty:               212 kB\nWriteback:             0 kB\n",
+    "proc/pressure/memory": "some avg10=61.30 avg60=48.20 avg300=22.10 total=902301876\nfull avg10=33.80 avg60=21.70 avg300=9.40 total=601904322\n",
+    "proc/vmstat": "nr_free_pages 24530\nnr_inactive_anon 140120\nnr_active_anon 1710242\npgfault 2802341266\npgmajfault 9941023\noom_kill 14\ncompact_stall 88213\n"
+  },
+  "expect": {
+    "statuses": {"host.memory": "FAIL", "host.swap": "FAIL", "host.memory_pressure": "WARN", "host.oom_kills": "WARN"},
+    "focus": {"area": "Memory", "status": "FAIL", "headline": "2 failures and 2 warnings in memory."},
+    "exit": {"fail": 2}
+  }
+}

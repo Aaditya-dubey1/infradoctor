@@ -1,0 +1,17 @@
+{
+  "description": "On a Docker host, an API container is crash-looping and a worker container was OOM-killed by its memory limit; the kernel counted that kill. Nothing is configured. The report must warn on the containers and on the OOM kill; memory comes first because a memory fault more often explains a container fault than the reverse.",
+  "commands": {
+    "docker info --format {{.Name}}": {"stdout": "app-01\n"},
+    "docker ps --all --quiet": {"stdout": "3f2a91c0b7de\n8c41d2e9a0f1\nb71e0c9d4a52\n"},
+    "docker inspect --type container --format {{.Name}}|{{.State.Status}}|{{.State.ExitCode}}|{{.State.OOMKilled}}|{{.RestartCount}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}|{{.HostConfig.RestartPolicy.Name}} -- 3f2a91c0b7de 8c41d2e9a0f1 b71e0c9d4a52": {"stdout": "/payments-api|restarting|1|false|27|none|always\n/report-worker|exited|137|true|0|none|no\n/edge-proxy|running|0|false|0|healthy|unless-stopped\n"}
+  },
+  "files": {
+    "proc/vmstat": "nr_free_pages 553640\nnr_inactive_anon 4012\nnr_active_anon 610242\npgfault 1802341266\npgmajfault 41023\noom_kill 1\ncompact_stall 0\n"
+  },
+  "expect": {
+    "statuses": {"container.inventory": "WARN", "host.oom_kills": "WARN"},
+    "focus": {"area": "Memory", "status": "WARN", "headline": "1 warning in memory. Next, 1 warning in containers."},
+    "exit": {"fail": 0, "warn": 1},
+    "private": ["payments-api", "report-worker"]
+  }
+}

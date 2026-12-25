@@ -3,7 +3,6 @@ package doctor
 import (
 	"context"
 	"errors"
-	"os"
 	"sync"
 	"time"
 )
@@ -98,9 +97,9 @@ func plan(ctx context.Context, c Config, e sysEnv) []job {
 		t, _ := checkType(id)
 		jobs = append(jobs, job{id: id, name: name, category: t.Category, run: run})
 	}
-	builtin(idEnvironment, func(context.Context) Check { return executionEnvironment() })
-	// cpu, memory and load read /proc directly; outside Linux say so rather
-	// than reporting an unreadable source.
+	builtin(idEnvironment, func(context.Context) Check { return executionEnvironment(e) })
+	// cpu, memory and load read /proc; outside Linux say so rather than
+	// reporting an unreadable source.
 	linux := func(id string, run func(context.Context) Check) func(context.Context) Check {
 		return func(ctx context.Context) Check {
 			t, _ := checkType(id)
@@ -110,10 +109,10 @@ func plan(ctx context.Context, c Config, e sysEnv) []job {
 			return run(ctx)
 		}
 	}
-	builtin(idCPU, linux(idCPU, func(ctx context.Context) Check { return cpu(ctx, c) }))
-	builtin(idMemory, linux(idMemory, func(context.Context) Check { return memory(c) }))
+	builtin(idCPU, linux(idCPU, func(ctx context.Context) Check { return cpu(ctx, e, c) }))
+	builtin(idMemory, linux(idMemory, func(context.Context) Check { return memory(e, c) }))
 	builtin(idSwap, func(context.Context) Check { return swap(e, c) })
-	builtin(idLoad, linux(idLoad, func(context.Context) Check { return load() }))
+	builtin(idLoad, linux(idLoad, func(context.Context) Check { return load(e) }))
 	for _, id := range []string{idCPUPressure, idMemoryPressure, idIOPressure} {
 		builtin(id, func(context.Context) Check { return pressure(e, id) })
 	}
@@ -145,7 +144,7 @@ func plan(ctx context.Context, c Config, e sysEnv) []job {
 	// One Docker daemon check is shared by configured containers and the
 	// inventory; its own result is reported only when containers are configured.
 	gate := &dockerGate{parent: ctx, timeout: time.Duration(c.TimeoutSeconds) * time.Second, check: func(ctx context.Context) Check {
-		return dockerDaemonWithRunner(ctx, liveDockerEnv(), e.run)
+		return dockerDaemonWithRunner(ctx, e.dockerTarget(), e.run)
 	}}
 	if len(c.Containers) > 0 {
 		configured(idDocker, dockerDaemonLabel, func(ctx context.Context) Check { return gatedDaemon(ctx, gate) })
@@ -162,10 +161,7 @@ func collect(ctx context.Context, c Config, e sysEnv) (Report, error) {
 		return Report{}, err
 	}
 	start := time.Now()
-	host, err := os.Hostname()
-	if err != nil {
-		host = "unknown"
-	}
+	host := e.host()
 	checks := runJobs(ctx, c.Workers, time.Duration(c.TimeoutSeconds)*time.Second, plan(ctx, c, e))
 	r := Report{Host: host, CapturedAt: start.UTC(), Checks: checks, DurationMS: time.Since(start).Milliseconds()}
 	r.finalize()
