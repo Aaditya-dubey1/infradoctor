@@ -1,8 +1,29 @@
-# v0.1.0 release checklist
+# Release checklist
 
-v0.1.0 was released on 2026-12-22; the open items below remain for later releases. Cross-compiling Linux binaries is not evidence of Linux runtime correctness.
+Cross-compiling Linux binaries is not evidence of Linux runtime correctness. Do not mark CI, race detection, production usage or a Linux live run as passed based on compilation or synthetic samples.
 
-## Local evidence
+## Open items
+
+- [ ] Verify real Docker unhealthy, restarting, OOM-killed and failed container states, configured and discovered ([issue #4](https://github.com/Aaditya-dubey1/infradoctor/issues/4)). It needs a disposable Docker host; no test containers are created on shared servers.
+- [ ] Optional: confirm the stalled-mount UNKNOWN against a real unresponsive NFS mount. The incident replay and the `statfs` tests cover it.
+- [ ] Visually check the print/PDF layout of a real report.
+- [ ] Update portfolio claims to the verified state.
+
+## v0.2.0 (2026-12-25)
+
+- [x] Every pull request (#5 to #9) verified on its exact commit on Ubuntu 22.04: native build, race tests, host smoke test, demo samples rebuilt and compared byte for byte, and a live default run with existing permissions. See VALIDATION.md.
+- [x] Hosted CI green for every pull request before merge.
+- [x] All twelve incident replays pass on Linux and Windows.
+- [x] Performance within budget (p95 under 3 s, peak memory under 50 MiB): 414 ms p95 for a default run, 45.9 MiB worst peak including the `docker` command.
+- [x] The merged `main` (7f26417) has the same tree as the last verified commit (4de08d2).
+- [x] Tested revision, limitations and environment recorded in the v0.2.0 section of `CHANGELOG.md`, which is also the release notes.
+- [ ] Tag v0.2.0, let the release workflow publish it, and check the downloaded assets against SHA256SUMS and their attestation.
+
+## v0.1.0 (2026-12-22)
+
+Its open items are listed under Open items above.
+
+### Local evidence
 
 - [x] Original Windows baseline: vet, unit tests and build passed before refactoring.
 - [x] Expanded Windows tests and coverage recorded; see VALIDATION.md.
@@ -19,7 +40,7 @@ v0.1.0 was released on 2026-12-22; the open items below remain for later release
 - [x] Initial host-network HTTP anomaly retained in evidence; isolated test networking used for the passing full suite.
 - [x] Private evidence downloaded and the isolated remote test directory removed.
 
-## Remaining gates before release/client delivery
+### Gates before release and client delivery
 
 - [x] Run `sh scripts/verify.sh` on an owned/authorized Linux host; save output, OS, architecture, Go version and tested source checksum. Source is not yet committed.
 - [x] Linux race tests pass with cgo and GCC.
@@ -46,4 +67,4 @@ v0.1.0 was released on 2026-12-22; the open items below remain for later release
 - [x] Supply chain: workflow actions pinned to commit SHAs on their Node 24 versions and updated by Dependabot; checkouts do not persist credentials; releases after v0.1.0 carry build-provenance attestations; `SECURITY.md` with private vulnerability reporting.
 - [ ] Update portfolio claims to the verified state.
 
-Do not mark CI, race detection, production usage or a Linux live run as passed based on compilation or synthetic samples. No account eligibility, hosted workflow execution or publication is implied by local changes.
+No account eligibility, hosted workflow execution or publication is implied by local changes.

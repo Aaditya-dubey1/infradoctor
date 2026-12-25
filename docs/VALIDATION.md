@@ -194,7 +194,7 @@ Still not live-verified: real healthy/unhealthy/stopped containers (the host has
 
 ## v0.2 checks, incident replays and performance (Windows and Linux, 25 December 2026)
 
-Changes, merged as pull requests #5 to #8 and the incident-replay pull request:
+Changes, merged as pull requests #5 to #9:
 - the check registry with stable IDs;
 - fifteen new automatic checks, including pressure stall information, discovery of every local filesystem and the Docker container inventory;
 - Start here, and a coverage reason on every UNKNOWN;
@@ -245,4 +245,6 @@ Still not live-verified: configured containers in every state (issue #4 needs a 
 
 ## Release decision
 
-**Core Linux verification passed; publication and client delivery remain gated.** Finish RELEASE_CHECKLIST.md, address the stated Docker integration limit if advertising live-tested container health, review the final committed source, and obtain green hosted CI before publication. Do not describe the initial host-network anomaly as a proven or fixed product bug.
+**v0.2.0: release.** The merged `main` (7f26417) has the same tree as the last commit verified above (4de08d2), and hosted CI passed on that commit before merge. Container states other than healthy and running are not live-tested (issue #4), so do not advertise them as live-tested.
+
+**v0.1.0 (historical):** released after RELEASE_CHECKLIST.md was finished, the committed source was reviewed and hosted CI was green. Do not describe the initial host-network anomaly as a proven or fixed product bug.
