@@ -24,7 +24,7 @@ var focusAreas = []struct {
 	name, phrase string
 	ids          []string
 }{
-	{"Storage", "storage", []string{idCapacity, idInodes, idReadOnly, idRAID, idIOPressure}},
+	{"Storage", "storage", []string{idCapacity, idInodes, idLocalFS, idReadOnly, idRAID, idIOPressure}},
 	{"Memory", "memory", []string{idMemory, idSwap, idOOMKills, idMemoryPressure}},
 	{"CPU", "CPU", []string{idCPU, idCPUPressure, idLoad}},
 	{"Kernel", "the kernel", []string{idTaint, idReboot}},

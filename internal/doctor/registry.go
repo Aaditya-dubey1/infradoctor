@@ -20,6 +20,7 @@ const (
 	idFileHandles = "host.file_descriptors"
 	idCapacity    = "storage.capacity"
 	idInodes      = "storage.inodes"
+	idLocalFS     = "storage.local_filesystems"
 	idReadOnly    = "storage.read_only"
 	idRAID        = "storage.raid"
 	idConntrack   = "network.conntrack"
@@ -47,6 +48,7 @@ const (
 	labelReboot      = "Reboot required"
 	labelTaint       = "Kernel taint"
 	labelFileHandles = "File handles"
+	labelLocalFS     = "Local filesystems"
 	labelReadOnly    = "Read-only filesystems"
 	labelRAID        = "Software RAID"
 	labelConntrack   = "Connection tracking"
@@ -82,6 +84,7 @@ var checkTypes = []CheckType{
 	{idFileHandles, "Host", labelFileHandles, true, "none", "System-wide file handles in use against fs.file-max."},
 	{idCapacity, "Storage", "", false, "none", "Capacity used per configured mount, as df reports it."},
 	{idInodes, "Storage", "", false, "none", "Inodes used per configured mount, as df -i reports it."},
+	{idLocalFS, "Storage", labelLocalFS, true, "none", "Capacity and inodes of every other local disk filesystem; network, pseudo and automount filesystems are skipped."},
 	{idReadOnly, "Storage", labelReadOnly, true, "none", "/etc/fstab filesystems configured read-write but currently mounted read-only."},
 	{idRAID, "Storage", labelRAID, true, "none", "Linux software RAID (md) arrays that are degraded, inactive or rebuilding."},
 	{idConntrack, "Network", labelConntrack, true, "none", "Netfilter connection-tracking table usage; a full table drops new connections."},

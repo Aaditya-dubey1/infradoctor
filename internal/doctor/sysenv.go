@@ -12,14 +12,24 @@ import (
 // Checks never touch the live system directly, so tests supply fixtures and a
 // later release can point the root at a mounted host filesystem.
 type sysEnv struct {
-	fs    fs.FS // the system root; paths are relative, such as "proc/meminfo"
-	goos  string
-	run   commandRunner
-	clock func() (clockState, error)
+	fs     fs.FS // the system root; paths are relative, such as "proc/meminfo"
+	goos   string
+	run    commandRunner
+	clock  func() (clockState, error)
+	statfs func(mount string) (fsStats, error) // nil means the live statfs
 }
 
 func liveEnv() sysEnv {
-	return sysEnv{fs: os.DirFS("/"), goos: runtime.GOOS, run: runCommand, clock: readClock}
+	return sysEnv{fs: os.DirFS("/"), goos: runtime.GOOS, run: runCommand, clock: readClock, statfs: statFS}
+}
+
+// probe returns a statfs probe for a mount that shares the collection's slots.
+func (e sysEnv) probe(mount string, slots chan struct{}) *fsProbe {
+	stat := e.statfs
+	if stat == nil {
+		stat = statFS
+	}
+	return &fsProbe{mount: mount, stat: stat, slots: slots}
 }
 
 func (e sysEnv) read(name string) ([]byte, error) { return fs.ReadFile(e.fs, name) }

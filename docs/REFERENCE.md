@@ -25,12 +25,13 @@ These run on every collection with no configuration and need no privileges: they
 | `host.reboot_required` | Reboot required | WARN when `/run/reboot-required` exists (Debian/Ubuntu) or a newer kernel of the running kernel's flavor is installed under `/lib/modules`. Library updates that need a service restart are not detected on every distribution |
 | `host.kernel_taint` | Kernel taint | Decodes `/proc/sys/kernel/tainted`. WARN for flags that record a fault since boot: machine check (M), bad page (B), oops or BUG (D), warning (W), soft lockup (L). Other flags, such as an out-of-tree module (O), are reported as informational PASS. Flags stay set until reboot |
 | `host.file_descriptors` | File handles | System-wide handles in use (`/proc/sys/fs/file-nr`) against `fs.file-max`, judged by the utilization thresholds. Per-process limits (`ulimit -n`) are not checked |
+| `storage.local_filesystems` | Local filesystems | Capacity and inodes of every local disk filesystem in `/proc/self/mountinfo` that no configured mount covers, judged by the utilization thresholds; the worst filesystem decides the status. Disk filesystem types only (ext2/3/4, xfs, btrfs, zfs, f2fs, vfat, exfat and similar), plus tmpfs at `/run`, `/tmp` and `/dev/shm`. Network (NFS, CIFS), FUSE, autofs, overlay, squashfs and pseudo filesystems are skipped, so the check never triggers an automount or waits on a remote server. Bind mounts of one device are observed once, at the shortest mount point; at most 64 filesystems are observed per run. UNKNOWN when nothing failed or warned but a filesystem could not be measured |
 | `storage.read_only` | Read-only filesystems | FAIL when a filesystem configured read-write in `/etc/fstab` is mounted read-only, judged on both the mount and the superblock flags (the kernel remounts a filesystem read-only after I/O or filesystem errors). Entries configured `ro`, swap and read-only media are skipped. Without `/etc/fstab`, intent is unknown and the check is UNKNOWN |
 | `storage.raid` | Software RAID | Linux md arrays from `/proc/mdstat`: FAIL when an array is degraded or inactive (including while it recovers onto a replacement disk), WARN while it resynchronizes or reshapes, PASS otherwise. A scheduled consistency check is not a finding. Hardware RAID controllers are not inspected |
 | `network.conntrack` | Connection tracking | Netfilter table usage (`nf_conntrack_count` / `nf_conntrack_max`), judged by the utilization thresholds; a full table drops new connections. PASS "not loaded" when connection tracking is not active in this network namespace |
 | `service.failed_units` | Failed units | `systemctl list-units --state=failed`. WARN, not FAIL, because whether a failed unit matters depends on the host's purpose; configure a unit under `services` to make it a FAIL when it is not running. UNKNOWN when systemd is unavailable |
 
-Discovered names (failed units, read-only mount points, RAID arrays) are listed in the result's `items`, at most 20 per check. Redaction removes them.
+Discovered names (failed units, mount points, RAID arrays) are listed in the result's `items`, at most 20 per check. Redaction removes them.
 
 Pressure checks need Linux 4.20 or newer built with `CONFIG_PSI`. Some distributions, such as RHEL 8, ship it disabled; boot with `psi=1` to enable it. Without PSI the three checks are UNKNOWN with reason `unsupported`, never zeros. Pressure is evaluated on the one-minute average shown in the value and never FAILs on its own: stalls describe contention, not a fault. The 10-second and 5-minute averages in the detail show whether it is rising or easing.
 
@@ -46,7 +47,7 @@ Pressure checks need Linux 4.20 or newer built with `CONFIG_PSI`. Some distribut
 | `container.daemon` | Docker daemon | Added when containers are configured. PASS requires both a local Docker target (Unix socket, named pipe or loopback TCP, whether set by default, `DOCKER_HOST` or the active Docker context) and a daemon reporting this host's hostname. A network target is WARN even when the hostnames match. Containers are inspected only after this check passes; otherwise they are UNKNOWN "not inspected". Neither the endpoint nor the daemon's name is recorded |
 | `container.state` | Docker | Explicit container runtime state and existing health probe; running without a probe does not establish application health |
 
-The 17 automatic checks run unless disabled. The default mount is `/`, with separate capacity and inode observations, giving 19 default results. Network, service and container checks are opt-in. systemd and Docker require their existing CLIs and existing permissions; do not grant new privileges for a report. A missing unit is UNKNOWN; masked units and load errors are FAIL. Unavailable runtime, uncertain object existence or inspection access produces UNKNOWN.
+The 18 automatic checks run unless disabled. The default mount is `/`, with separate capacity and inode observations, giving 20 default results; every other local filesystem is covered by `storage.local_filesystems`. Configure a mount to give it its own capacity and inode results. Network, service and container checks are opt-in. systemd and Docker require their existing CLIs and existing permissions; do not grant new privileges for a report. A missing unit is UNKNOWN; masked units and load errors are FAIL. Unavailable runtime, uncertain object existence or inspection access produces UNKNOWN.
 
 Statuses are **PASS**, **WARN**, **FAIL**, and **UNKNOWN**. Unknown is never a claim of health. Resource thresholds default to WARN at 80% and FAIL at 95%; agree on thresholds appropriate to the workload. Status is judged on the displayed one-decimal value, so a reading shown as 80.0% is WARN.
 
@@ -54,7 +55,7 @@ Statuses are **PASS**, **WARN**, **FAIL**, and **UNKNOWN**. Unknown is never a c
 
 Every report with a finding opens with **Start here**. Checks are grouped into areas an operator investigates together:
 
-- **Storage:** capacity, inodes, read-only remounts, RAID and I/O pressure.
+- **Storage:** capacity, inodes, local filesystems, read-only remounts, RAID and I/O pressure.
 - **Memory:** memory, swap, OOM kills and memory pressure.
 - **CPU:** CPU, CPU pressure and load.
 - **Kernel:** taint and reboot required.
@@ -109,11 +110,11 @@ Cancellation marks unfinished/in-flight checks UNKNOWN, retaining completed obse
 
 ## Design limits
 
-Workers are bounded to 1-32; at most 200 configured targets supplement the 17 automatic checks. Each mount produces capacity and inode results, and configured containers add one Docker daemon check, so the maximum is 417 observations. Per-check deadlines are 1-60 seconds. Subprocess stdout retention is capped at 16 KiB; raw stderr is discarded.
+Workers are bounded to 1-32; at most 200 configured targets supplement the 18 automatic checks. Each mount produces capacity and inode results, and configured containers add one Docker daemon check, so the maximum is 418 results. Per-check deadlines are 1-60 seconds. Subprocess stdout retention is capped at 16 KiB; raw stderr is discarded.
 
 Linux handles interrupt and SIGTERM; after the first signal, default handling is restored, so a second signal requests normal OS termination. This has an automated Linux regression test against blocked output.
 
-Each mount is queried once with `statfs`. If that call blocks (for example on a stalled NFS mount), its checks report UNKNOWN at the deadline and the run continues, leaving the call behind in the background. Each abandoned call keeps one goroutine and its OS thread blocked until the kernel returns or the process exits. That is harmless for this short-lived CLI, but it would accumulate if the checks were ever reused in a long-running process. A panic inside that background call, or inside the shared Docker daemon check, is recovered there and reported as UNKNOWN for every result that depends on it. Local procfs reads are not cancellable, and uninterruptible kernel I/O can delay process exit, so neither deadline is a hard whole-process wall-clock bound.
+Each mount is queried once with `statfs`. If that call blocks (for example on a stalled NFS mount), its checks report UNKNOWN at the deadline and the run continues, leaving the call behind in the background. Each abandoned call keeps one goroutine and its OS thread blocked until the kernel returns or the process exits. At most two `statfs` calls are in flight per run, and a stuck call keeps its slot, so stalled mounts can block at most two threads however many filesystems there are; once both slots are held, the remaining filesystem results are UNKNOWN with reason `timeout`. A panic inside that background call, or inside the shared Docker daemon check, is recovered there and reported as UNKNOWN for every result that depends on it. Local procfs reads are not cancellable, and uninterruptible kernel I/O can delay process exit, so neither deadline is a hard whole-process wall-clock bound.
 
 The tool performs no remediation, restarts, SSH collection, multi-host scanning or privilege escalation. A GET or TCP connection still creates traffic and may cause server-side logging; use dedicated health endpoints that are safe to call. Plain HTTP is accepted for explicitly configured targets, including loopback examples, and has no TLS confidentiality.
 

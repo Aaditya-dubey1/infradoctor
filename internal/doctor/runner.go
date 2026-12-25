@@ -122,11 +122,13 @@ func plan(ctx context.Context, c Config, e sysEnv) []job {
 	builtin(idReboot, func(context.Context) Check { return rebootRequired(e) })
 	builtin(idTaint, func(context.Context) Check { return kernelTaint(e) })
 	builtin(idFileHandles, func(context.Context) Check { return fileHandles(e, c) })
+	slots := make(chan struct{}, maxStatfs)
 	for _, m := range c.Mounts {
-		p := newFSProbe(m)
+		p := e.probe(m, slots)
 		configured(idCapacity, m, func(ctx context.Context) Check { return disk(ctx, p, c) })
 		configured(idInodes, inodeLabel(m), func(ctx context.Context) Check { return inodes(ctx, p, c) })
 	}
+	builtin(idLocalFS, func(ctx context.Context) Check { return localFilesystems(ctx, e, c, slots) })
 	builtin(idReadOnly, func(context.Context) Check { return readOnlyMounts(e) })
 	builtin(idRAID, func(context.Context) Check { return softwareRAID(e) })
 	builtin(idConntrack, func(context.Context) Check { return conntrack(e, c) })

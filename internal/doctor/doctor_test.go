@@ -118,7 +118,7 @@ func TestTCPCheck(t *testing.T) {
 }
 func TestDemoReportAndEscaping(t *testing.T) {
 	r, e := DemoReport()
-	if e != nil || !r.Demo || len(r.Checks) != 28 {
+	if e != nil || !r.Demo || len(r.Checks) != 29 {
 		t.Fatalf("%+v %v", r, e)
 	}
 	if r.Counts()[Fail] != 1 || r.Counts()[Warn] != 5 || r.ExitCode("fail") != 2 || r.ExitCode("none") != 0 {

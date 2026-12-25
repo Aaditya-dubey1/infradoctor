@@ -16,18 +16,26 @@ var errFSUnsupported = errors.New("local filesystem checks require Linux")
 // and ignores cancellation, so the call runs in its own goroutine and each
 // check waits only until its deadline. A blocked call is abandoned, not
 // retried, so a stalled mount costs at most one stuck goroutine.
+//
+// A call blocked in the kernel also holds an OS thread, so the probes of one
+// collection share slots: at most maxStatfs calls are in flight, and a stuck
+// call keeps its slot. Probes beyond that wait for a slot and report the
+// deadline like a stalled call, so stalled mounts can never pile up threads.
 type fsProbe struct {
 	mount string
 	stat  func(string) (fsStats, error)
+	slots chan struct{} // nil means unbounded
 	once  sync.Once
 	done  chan struct{}
 	st    fsStats
 	err   error
 }
 
-func newFSProbe(mount string) *fsProbe { return &fsProbe{mount: mount, stat: statFS} }
+// maxStatfs bounds the statfs calls in flight during one collection.
+const maxStatfs = 2
 
-func (p *fsProbe) wait(ctx context.Context) (fsStats, error) {
+// start begins the statfs call, at most once, without waiting for it.
+func (p *fsProbe) start() {
 	p.once.Do(func() {
 		p.done = make(chan struct{})
 		go func() {
@@ -37,9 +45,18 @@ func (p *fsProbe) wait(ctx context.Context) (fsStats, error) {
 					p.st, p.err = fsStats{}, errInternal
 				}
 			}()
+			if p.slots != nil {
+				p.slots <- struct{}{}
+				defer func() { <-p.slots }()
+			}
 			p.st, p.err = p.stat(p.mount)
 		}()
 	})
+}
+
+// wait returns the statfs result, or the context's error if it ends first.
+func (p *fsProbe) wait(ctx context.Context) (fsStats, error) {
+	p.start()
 	select {
 	case <-p.done:
 		return p.st, p.err
